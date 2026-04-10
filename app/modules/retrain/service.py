@@ -6,6 +6,7 @@ Responsibilities:
   2. Flatten each record into a CSV row (org features + embeddings + labels).
   3. Append flattened rows to train.csv.
   4. Trigger `poetry run train` as an asyncio subprocess.
+  5. Compress train.csv to train.zip to save disk space.
 """
 
 import asyncio
@@ -18,8 +19,11 @@ import pandas as pd
 
 from app.core.config import settings
 from app.modules.retrain.schemas import TrainRecord
+from app.modules.retrain.utils import unzip_csv, zip_csv
 
 logger = logging.getLogger(__name__)
+
+__all__ = ["append_to_csv", "trigger_training"]
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -113,9 +117,18 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
     """
     Embed all records and append flattened rows to train.csv.
 
+    Workflow:
+      1. Decompress from zip if needed (unzip_csv).
+      2. Create or append rows to CSV.
+      3. Compress back to zip (zip_csv).
+
     Creates the file with headers if it does not yet exist.
     Returns the number of rows appended.
     """
+    # Step 1: Decompress if zipped
+    unzip_csv(csv_path)
+
+    # Step 2: Embed and append
     rows = [_embed_record(r) for r in records]
     new_df = pd.DataFrame(rows)
 
@@ -133,6 +146,9 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
         csv_path.parent.mkdir(parents=True, exist_ok=True)
         new_df.to_csv(csv_path, index=False)
         logger.info("Created %s with %d row(s)", csv_path, len(rows))
+
+    # Step 3: Compress back to zip
+    zip_csv(csv_path)
 
     return len(rows)
 
