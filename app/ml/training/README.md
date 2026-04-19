@@ -1,6 +1,6 @@
 # Hierarchical ML Training Pipeline
 
-This directory contains the complete training pipeline for the hierarchical machine learning system that predicts project status.
+This directory contains the complete training pipeline for the hierarchical machine learning system that predicts refund-performance classes.
 
 ## 📋 Overview
 
@@ -8,12 +8,13 @@ The system uses a **two-stage hierarchical architecture**:
 
 ### Stage 1: Base Models
 
-- **5 Aspect Models** - Each trained on BERT embeddings from one aspect:
+- **6 Aspect Models** - Each trained on BERT embeddings from one aspect:
   - Marketing
   - Technological
   - Financial
   - Management
   - Socio-Economic
+   - Environmental
 
 - **1 Organizational Model** - Trained on numeric organizational features:
   - Profit status
@@ -34,9 +35,10 @@ The system uses a **two-stage hierarchical architecture**:
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Input Data                                │
-│  • 5 Aspect BERT Embeddings (independent)                       │
+│  • 6 Aspect BERT Embeddings (independent)                       │
 │  • Organizational Numeric Features                              │
-│  • Target: Status (7 classes)                                   │
+│  • Target: rate_of_refund class (low, medium, high)             │
+│  • Per-aspect targets (target_*) derived from rate_of_refund    │
 └─────────────────────────────────────────────────────────────────┘
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
@@ -45,27 +47,27 @@ The system uses a **two-stage hierarchical architecture**:
 │ Marketing Model  │ Tech Model       │ Financial Model  │ ...    │
 │ Input: Marketing │ Input: Tech      │ Input: Financial │        │
 │ BERT Embeddings  │ BERT Embeddings  │ BERT Embeddings  │        │
-│ Output: P(Status)│ Output: P(Status)│ Output: P(Status)│        │
+│ Output: P(target)│ Output: P(target)│ Output: P(target)│        │
 └──────────────────┴──────────────────┴──────────────────┴────────┘
                               │
                  ┌────────────┴────────────┐
                  │ Organizational Model    │
                  │ Input: Numeric Features │
-                 │ Output: P(Status)       │
+                 │ Output: P(target)       │
                  └─────────────────────────┘
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │            Stage 2: Final Decision Model (Meta-Model)            │
 │                                                                  │
 │  Input: Concatenated probabilities from all 6 base models       │
-│  • P_marketing[class_0, class_1, ..., class_6]                  │
-│  • P_technological[class_0, class_1, ..., class_6]              │
-│  • P_financial[class_0, class_1, ..., class_6]                  │
-│  • P_management[class_0, class_1, ..., class_6]                 │
-│  • P_socio_economic[class_0, class_1, ..., class_6]             │
-│  • P_organizational[class_0, class_1, ..., class_6]             │
+│  • P_marketing[low, medium, high]                               │
+│  • P_technological[low, medium, high]                           │
+│  • P_financial[low, medium, high]                               │
+│  • P_management[low, medium, high]                              │
+│  • P_socio_economic[low, medium, high]                          │
+│  • P_organizational[low, medium, high]                          │
 │                                                                  │
-│  Output: Final P(Status)                                         │
+│  Output: Final P(target)                                         │
 └─────────────────────────────────────────────────────────────────┘
                               ▼
                     Final Prediction + Confidence
@@ -95,7 +97,7 @@ poetry run python app/ml/training/main.py
 This will:
 
 1. Load and preprocess data
-2. Train all 5 aspect models
+2. Train all 6 aspect models
 3. Train the organizational model
 4. Generate meta-features (probability predictions)
 5. Train the final decision model
@@ -179,7 +181,17 @@ The training pipeline expects a CSV file with the following columns:
 
 **Target:**
 
-- `Status` - Project status (7 classes: OnGoing, UpToDate, Delayed, Graduated, Completed, Terminated, Withdrawn)
+- `rate_of_refund` - Numeric refund performance rate used as the primary training target
+- `target_marketing`
+- `target_technological`
+- `target_financial`
+- `target_management`
+- `target_socio_economic`
+- `target_environmental`
+- `repayment_rate` - Optional backend payload field for `/retrain`; persisted as `rate_of_refund`
+
+When `rate_of_refund` is present for a row, all `target_*` columns should contain the same class label (`low`/`medium`/`high`) derived from configured thresholds.
+When `rate_of_refund` is missing (`NaN`), `target_*` columns should also be missing for that row.
 
 **Aspect Embeddings (BERT):**
 
@@ -188,6 +200,7 @@ The training pipeline expects a CSV file with the following columns:
 - `financial_bert_embeddings`
 - `management_bert_embeddings`
 - `socio_economic_bert_embeddings`
+- `environmental_bert_embeddings`
 
 **Organizational Features (Numeric):**
 
@@ -199,7 +212,6 @@ The training pipeline expects a CSV file with the following columns:
 - `ifund` - Numeric
 - `total_project_cost` - Numeric
 - `proponent_equity` - Numeric
-- `repayment_rate` - Numeric
 
 ## 📈 Metrics and Evaluation
 
@@ -230,7 +242,7 @@ After training, the inference pipeline works as follows:
    - Pass to final decision model → get final prediction
 
 4. **Output**:
-   - Predicted status class
+   - Predicted refund-performance class
    - Confidence score
    - Per-aspect contribution (from probabilities)
 

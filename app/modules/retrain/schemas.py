@@ -5,14 +5,15 @@ Payload contract
 ----------------
 Each record provides:
   - features: explicitly typed organizational fields + raw aspect text strings
-  - labels: one classification label (high|medium|low) per aspect
+    - labels: optional per-aspect classification labels (high|medium|low)
+    - repayment_rate: optional numeric fallback used when aspect labels are missing
 
 The endpoint converts raw aspect texts to BERT embeddings internally.
 """
 
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 AspectLabel = Literal["high", "medium", "low"]
 
@@ -66,12 +67,33 @@ class FeatureRecord(BaseModel):
 class LabelRecord(BaseModel):
     """Per-aspect classification labels for a single training record."""
 
-    technological_aspect: AspectLabel
-    financial_aspect: AspectLabel
-    marketing_aspect: AspectLabel
-    management_aspect: AspectLabel
-    socio_economic_aspect: AspectLabel
-    environmental_aspect: AspectLabel
+    technological_aspect: Optional[AspectLabel] = None
+    financial_aspect: Optional[AspectLabel] = None
+    marketing_aspect: Optional[AspectLabel] = None
+    management_aspect: Optional[AspectLabel] = None
+    socio_economic_aspect: Optional[AspectLabel] = None
+    environmental_aspect: Optional[AspectLabel] = None
+    repayment_rate: Optional[float] = None
+
+    @model_validator(mode="after")
+    def validate_repayment_rate_for_missing_labels(self) -> "LabelRecord":
+        """Ensure repayment_rate is present when any aspect target is missing."""
+        aspect_labels = [
+            self.technological_aspect,
+            self.financial_aspect,
+            self.marketing_aspect,
+            self.management_aspect,
+            self.socio_economic_aspect,
+            self.environmental_aspect,
+        ]
+        if (
+            any(label is None for label in aspect_labels)
+            and self.repayment_rate is None
+        ):
+            raise ValueError(
+                "repayment_rate is required when any per-aspect label is missing"
+            )
+        return self
 
 
 class TrainRecord(BaseModel):

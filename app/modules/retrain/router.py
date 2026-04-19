@@ -2,12 +2,12 @@
 POST /retrain router.
 
 Endpoint flow:
-  1. Validate payload via Pydantic (schema enforces all required fields and label values).
-  2. For each record, embed raw aspect texts via the BERT pipeline.
-  3. Flatten records → CSV rows (org features + embeddings + target_* labels).
-  4. Append rows to train.csv (creates file with headers on first call).
-  5. Trigger `poetry run train` via asyncio subprocess, await completion.
-  6. Return success/failure with row count and subprocess output.
+    1. Validate payload via Pydantic (labels may be optional per aspect when repayment_rate is provided).
+    2. For each record, transform org features via fitted scaler/encoders and reduce BERT embeddings via PCA.
+    3. Flatten records → engineered CSV rows (scaled org features + reduced embeddings + target_* labels).
+    4. Append rows to train.csv (creates file with headers on first call).
+    5. Trigger `poetry run train` via asyncio subprocess, await completion.
+    6. Return success/failure with row count and subprocess output.
 """
 
 import logging
@@ -27,9 +27,9 @@ async def retrain(request: RetrainRequest) -> RetrainResponse:
     """
     Append labeled records to train.csv and trigger a full model re-train.
 
-    Raw aspect texts are embedded internally via the BERT pipeline
+    Raw aspect texts are embedded internally via the BERT pipeline.
     """
-    # Step 1–4: Embed + flatten + append to train.csv
+    # Step 1–4: Engineer + flatten + append rows to train.csv
     try:
         rows_appended = retrain_service.append_to_csv(
             request.records,

@@ -122,6 +122,83 @@ Content-Type: application/json
 
 ---
 
+### Retrain
+
+**POST /api/v1/retrain**
+
+Append new labeled records into engineered training data and trigger model retraining.
+
+**Headers:**
+
+```
+Authorization: Bearer your key
+Content-Type: application/json
+```
+
+**Request:**
+
+```json
+{
+  "records": [
+    {
+      "features": {
+        "profit_status": "For-Profit",
+        "organization_type": "Cooperative",
+        "enterprise_type": "Micro",
+        "years_operated": 5,
+        "total_workers": 12,
+        "ifund": 150000,
+        "total_project_cost": 500000,
+        "proponent_equity": 35000,
+        "marketing_aspect": "Market demand is growing based on survey results.",
+        "technological_aspect": "Proposed process is mature and locally adoptable.",
+        "financial_aspect": "Cash flow projection is conservative and realistic.",
+        "management_aspect": "Team has prior implementation experience.",
+        "socio_economic_aspect": "Project can increase local income opportunities.",
+        "environmental_aspect": "Waste mitigation plan is included."
+      },
+      "labels": {
+        "marketing_aspect": null,
+        "technological_aspect": "medium",
+        "financial_aspect": "high",
+        "management_aspect": "medium",
+        "socio_economic_aspect": null,
+        "environmental_aspect": "high",
+        "repayment_rate": 96.5
+      }
+    }
+  ]
+}
+```
+
+**Label fallback behavior:**
+
+- Per-aspect labels (`*_aspect`) are optional.
+- If any per-aspect label is `null`, `repayment_rate` is required.
+- Missing per-aspect labels are auto-assigned using `TargetConfig.classify_rate_of_refund(repayment_rate)`.
+- If both a per-aspect label and `repayment_rate` are `null`, the request fails validation.
+- `repayment_rate` is persisted as `rate_of_refund` in the appended training row.
+
+**Feature-engineering behavior:**
+
+- Incoming organizational fields are transformed using the fitted `organizational_scaler.pkl` artifact.
+- Incoming aspect texts are embedded with BERT and reduced using fitted PCA artifacts in `trained_models/pca_models/`.
+- The endpoint appends directly to `app/ml/data/csvs/engineered_features.csv`.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "rows_appended": 1,
+  "message": "Training completed successfully.",
+  "stdout": "...",
+  "stderr": null
+}
+```
+
+---
+
 ### Feedback
 
 **POST /api/v1/feedback**
