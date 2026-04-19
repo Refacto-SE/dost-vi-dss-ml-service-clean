@@ -6,8 +6,8 @@ Responsibilities:
     2. Embed raw aspect texts and reduce each embedding with fitted per-aspect PCA models.
     3. Flatten each record into an engineered CSV row.
     4. Append engineered rows to train.csv.
-    5. Compress train.csv to train.zip to save disk space.
-    6. Trigger `poetry run train` as an asyncio subprocess.
+    5. Trigger `poetry run train` as an asyncio subprocess.
+    6. Compress train.csv to train.zip to save disk space after training.
 """
 
 import asyncio
@@ -28,7 +28,7 @@ from app.modules.retrain.utils import unzip_csv, zip_csv
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["append_to_csv", "trigger_training"]
+__all__ = ["append_to_csv", "trigger_training", "zip_train_csv"]
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -198,7 +198,9 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
     Workflow:
       1. Decompress from zip if needed (unzip_csv).
       2. Create or append rows to CSV.
-      3. Compress back to zip (zip_csv).
+
+        Note:
+            CSV compression is intentionally deferred until training completes.
 
     Creates the file with headers if it does not yet exist.
     Returns the number of rows appended.
@@ -225,10 +227,12 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
         new_df.to_csv(csv_path, index=False)
         logger.info("Created %s with %d row(s)", csv_path, len(rows))
 
-    # Step 3: Compress back to zip
-    zip_csv(csv_path)
-
     return len(rows)
+
+
+def zip_train_csv(csv_path: Path = TRAIN_CSV_PATH) -> None:
+    """Compress train CSV after training is finished."""
+    zip_csv(csv_path)
 
 
 # ---------------------------------------------------------------------------
@@ -238,11 +242,15 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
 
 async def trigger_training(
     project_root: Path = PROJECT_ROOT,
-) -> asyncio.subprocess.Process:
+    csv_path: Path | None = TRAIN_CSV_PATH,
+) -> tuple[int, str | None, str | None]:
     """
-    Launch `poetry run train` as an asyncio subprocess from the project root.
+    Launch and await `poetry run train` as an asyncio subprocess from the project root.
 
-    Returns the Process object; the caller decides whether to await completion.
+    Optionally compresses the CSV after subprocess completion.
+
+    Returns:
+        Tuple of (return_code, stdout, stderr)
     """
     logger.info("Launching training subprocess in %s", project_root)
     process = await asyncio.create_subprocess_exec(
@@ -253,4 +261,12 @@ async def trigger_training(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    return process
+
+    stdout_bytes, stderr_bytes = await process.communicate()
+    stdout = stdout_bytes.decode(errors="replace") if stdout_bytes else None
+    stderr = stderr_bytes.decode(errors="replace") if stderr_bytes else None
+
+    if csv_path is not None:
+        zip_train_csv(csv_path)
+
+    return process.returncode or 0, stdout, stderr

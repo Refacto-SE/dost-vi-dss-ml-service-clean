@@ -44,11 +44,11 @@ async def retrain(request: RetrainRequest) -> RetrainResponse:
 
     # Step 5: Trigger training subprocess
     try:
-        process = await retrain_service.trigger_training(retrain_service.PROJECT_ROOT)
-        stdout_bytes, stderr_bytes = await process.communicate()
-        stdout = stdout_bytes.decode(errors="replace") if stdout_bytes else None
-        stderr = stderr_bytes.decode(errors="replace") if stderr_bytes else None
-        success = process.returncode == 0
+        return_code, stdout, stderr = await retrain_service.trigger_training(
+            retrain_service.PROJECT_ROOT,
+            retrain_service.TRAIN_CSV_PATH,
+        )
+        success = return_code == 0
     except Exception as exc:
         logger.exception("Failed to launch training subprocess")
         return RetrainResponse(

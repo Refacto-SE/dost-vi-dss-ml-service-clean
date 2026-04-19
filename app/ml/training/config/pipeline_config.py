@@ -22,7 +22,7 @@ class TrainingPipelineConfig:
     """Master configuration for the entire training pipeline."""
 
     # Data paths
-    data_path: str = "app/ml/data/csvs/engineered_features.csv"
+    data_path: str = field(default_factory=lambda: str(settings.csv_dir / "train.csv"))
     models_output_dir: str = field(default_factory=lambda: settings.model_path)
 
     # Target variable configuration
