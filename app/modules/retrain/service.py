@@ -6,7 +6,7 @@ Responsibilities:
     2. Embed raw aspect texts and reduce each embedding with fitted per-aspect PCA models.
     3. Flatten each record into an engineered CSV row.
     4. Append engineered rows to train.csv.
-    5. Trigger `poetry run train` as an asyncio subprocess.
+    5. Trigger training in-process through app.ml.training.main.
     6. Compress train.csv to train.zip to save disk space after training.
 """
 
@@ -22,6 +22,8 @@ import pandas as pd
 from app.core.config import settings
 from app.ml.features.builders.organizational import OrganizationalFeatureBuilder
 from app.ml.nlp.pca import load_pca_model
+from app.ml.training.main import ChampionChallengerResult
+from app.ml.training.main import main as train_main
 from app.ml.training.config.target_config import TargetConfig
 from app.modules.retrain.schemas import TrainRecord
 from app.modules.retrain.utils import unzip_csv, zip_csv
@@ -243,30 +245,27 @@ def zip_train_csv(csv_path: Path = TRAIN_CSV_PATH) -> None:
 async def trigger_training(
     project_root: Path = PROJECT_ROOT,
     csv_path: Path | None = TRAIN_CSV_PATH,
-) -> tuple[int, str | None, str | None]:
+) -> tuple[int, ChampionChallengerResult | None, str | None]:
     """
-    Launch and await `poetry run train` as an asyncio subprocess from the project root.
+    Run training main() in an executor so return values can be captured.
 
     Optionally compresses the CSV after subprocess completion.
 
     Returns:
-        Tuple of (return_code, stdout, stderr)
+        Tuple of (return_code, champion_challenger_result, error_message)
     """
-    logger.info("Launching training subprocess in %s", project_root)
-    process = await asyncio.create_subprocess_exec(
-        "poetry",
-        "run",
-        "train",
-        cwd=str(project_root),
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+    logger.info("Launching in-process training from %s", project_root)
+    loop = asyncio.get_running_loop()
 
-    stdout_bytes, stderr_bytes = await process.communicate()
-    stdout = stdout_bytes.decode(errors="replace") if stdout_bytes else None
-    stderr = stderr_bytes.decode(errors="replace") if stderr_bytes else None
+    try:
+        result: ChampionChallengerResult = await loop.run_in_executor(None, train_main)
+    except Exception as exc:
+        logger.exception("Training run failed")
+        if csv_path is not None:
+            zip_train_csv(csv_path)
+        return 1, None, str(exc)
 
     if csv_path is not None:
         zip_train_csv(csv_path)
 
-    return process.returncode or 0, stdout, stderr
+    return 0, result, None

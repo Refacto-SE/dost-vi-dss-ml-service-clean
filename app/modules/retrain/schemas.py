@@ -117,3 +117,21 @@ class RetrainResponse(BaseModel):
     message: str
     stdout: Optional[str] = None
     stderr: Optional[str] = None
+    champion_challenger: "ChampionChallengerSchema | None" = None
+
+
+class ModelOutcomeSchema(BaseModel):
+    """Champion-challenger outcome for a single model artifact."""
+
+    model_key: str
+    promoted: bool
+    challenger_f1: float
+    champion_f1: float | None
+
+
+class ChampionChallengerSchema(BaseModel):
+    """Aggregate champion-challenger decision for a training run."""
+
+    total_samples: int
+    min_samples_met: bool
+    outcomes: List[ModelOutcomeSchema]
