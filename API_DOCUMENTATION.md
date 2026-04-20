@@ -183,7 +183,7 @@ Content-Type: application/json
 
 - Incoming organizational fields are transformed using the fitted `organizational_scaler.pkl` artifact.
 - Incoming aspect texts are embedded with BERT and reduced using fitted PCA artifacts in `trained_models/pca_models/`.
-- The endpoint appends directly to `app/ml/data/csvs/engineered_features.csv`.
+- The endpoint appends directly to `app/ml/data/csvs/train.csv`.
 
 **Response:**
 

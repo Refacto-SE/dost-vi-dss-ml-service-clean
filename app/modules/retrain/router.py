@@ -12,7 +12,8 @@ Endpoint flow:
 
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from app.common.guards.auth_guard import verify_auth_key
 
 from app.modules.retrain.schemas import (
     ChampionChallengerSchema,
@@ -27,7 +28,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/retrain", response_model=RetrainResponse)
+@router.post(
+    "/retrain",
+    response_model=RetrainResponse,
+    dependencies=[Depends(verify_auth_key)],
+)
 async def retrain(request: RetrainRequest) -> RetrainResponse:
     """
     Append labeled records to train.csv and trigger a full model re-train.

@@ -14,7 +14,6 @@ Target variable is configured via TargetConfig:
 
 from dataclasses import dataclass
 import logging
-import shutil
 
 from pathlib import Path
 
@@ -27,6 +26,12 @@ from app.ml.training.champion_store import (
     challenger_wins,
     read_champion_metrics,
     write_champion_metrics,
+)
+from app.ml.training.utils import (
+    backup_champion_artifacts,
+    cleanup_champion_backups,
+    extract_best_f1_from_metrics,
+    restore_champion_artifacts,
 )
 from app.core.config import settings
 
@@ -42,9 +47,6 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger(__name__)
-
-MODEL_FILENAME = "model.pkl"
-BACKUP_MODEL_FILENAME = "model_champion_backup.pkl"
 
 
 @dataclass
@@ -68,39 +70,6 @@ class _TrainedModel:
     output_dir: Path
     best_model_name: str | None
     evaluation_results: dict
-
-
-def _extract_best_f1_from_metrics(metrics: dict | None) -> float | None:
-    if not metrics:
-        return None
-    score = metrics.get("best_f1_weighted")
-    if score is None:
-        return None
-    return float(score)
-
-
-def _backup_champion_model(output_dir: Path) -> None:
-    model_path = output_dir / MODEL_FILENAME
-    backup_path = output_dir / BACKUP_MODEL_FILENAME
-    if model_path.exists():
-        output_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(model_path, backup_path)
-
-
-def _restore_champion_model(output_dir: Path) -> None:
-    model_path = output_dir / MODEL_FILENAME
-    backup_path = output_dir / BACKUP_MODEL_FILENAME
-    if backup_path.exists():
-        shutil.copy2(backup_path, model_path)
-    elif model_path.exists():
-        # No prior champion existed; avoid deploying unpromoted challenger artifact.
-        model_path.unlink()
-
-
-def _cleanup_backup(output_dir: Path) -> None:
-    backup_path = output_dir / BACKUP_MODEL_FILENAME
-    if backup_path.exists():
-        backup_path.unlink()
 
 
 def main(
@@ -156,7 +125,7 @@ def main(
     )
 
     for output_dir in model_directories:
-        _backup_champion_model(output_dir)
+        backup_champion_artifacts(output_dir)
 
     # =========================================================================
     # STEP 2: Train Aspect-Specific Models
@@ -306,8 +275,8 @@ def main(
 
     for trained in trained_models:
         champion_metrics = read_champion_metrics(trained.output_dir)
-        challenger_f1 = _extract_best_f1_from_metrics(trained.evaluation_results) or 0.0
-        champion_f1 = _extract_best_f1_from_metrics(champion_metrics)
+        challenger_f1 = extract_best_f1_from_metrics(trained.evaluation_results) or 0.0
+        champion_f1 = extract_best_f1_from_metrics(champion_metrics)
 
         promoted = challenger_wins(
             challenger_f1=challenger_f1,
@@ -333,7 +302,7 @@ def main(
                 f"{champion_f1:.4f}" if champion_f1 is not None else "none",
             )
         else:
-            _restore_champion_model(trained.output_dir)
+            restore_champion_artifacts(trained.output_dir)
             logger.info(
                 "↺ Kept champion for %s (challenger=%.4f, champion=%s)",
                 trained.model_key,
@@ -351,7 +320,7 @@ def main(
         )
 
     for output_dir in model_directories:
-        _cleanup_backup(output_dir)
+        cleanup_champion_backups(output_dir)
 
     # =========================================================================
     # TRAINING COMPLETE
