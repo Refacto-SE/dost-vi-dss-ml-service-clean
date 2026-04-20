@@ -13,6 +13,38 @@ logging.getLogger("shap.explainers").setLevel(logging.WARNING)
 _explainer_cache: dict[Path, Any] = {}
 
 
+def _resolve_background_shape(
+    model: Any, background_shape: tuple[int, int]
+) -> tuple[int, int]:
+    """Resolve a model-compatible SHAP background shape.
+
+    Prefers the estimator's learned feature dimension (``n_features_in_``)
+    whenever available, and falls back to the provided default shape.
+
+    Args:
+        model: Trained estimator used for inference.
+        background_shape: Fallback shape provided by the caller.
+
+    Returns:
+        A 2D shape tuple ``(n_rows, n_features)`` compatible with ``model``.
+    """
+    n_rows = max(1, int(background_shape[0]))
+    model_feature_dim = getattr(model, "n_features_in_", None)
+
+    if isinstance(model_feature_dim, (int, np.integer)) and int(model_feature_dim) > 0:
+        resolved_shape = (n_rows, int(model_feature_dim))
+        if resolved_shape != background_shape:
+            logger.info(
+                "Adjusting SHAP background shape from %s to %s for %s",
+                background_shape,
+                resolved_shape,
+                type(model).__name__,
+            )
+        return resolved_shape
+
+    return background_shape
+
+
 def create_shap_explainer(model, background_shape=(1, 384)):
     """
     Automates the SHAP explainer initialization by trying TreeExplainer,
@@ -32,7 +64,10 @@ def create_shap_explainer(model, background_shape=(1, 384)):
         )
 
         try:
-            background = np.zeros(background_shape)
+            resolved_background_shape = _resolve_background_shape(
+                model, background_shape
+            )
+            background = np.zeros(resolved_background_shape, dtype=np.float64)
             predict_fn = getattr(model, "predict_proba", model.predict)
             explainer = shap.KernelExplainer(predict_fn, background)
             logger.info(

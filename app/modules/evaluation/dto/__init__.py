@@ -124,6 +124,34 @@ class AnalysisSummaryDto(BaseModel):
     )
 
 
+class EvaluationRecordDto(BaseModel):
+    """Raw input features returned alongside evaluation results.
+
+    Contains the original organisational features and per-aspect text
+    strings exactly as they were received / extracted, without any
+    computed BERT embeddings or prediction outputs.  Intended for
+    downstream storage and later use as a /retrain payload.
+    """
+
+    # Organisational features (categorical fields are strings: "profit", "non-profit", etc.)
+    profit_status: str
+    organization_type: str
+    enterprise_type: str
+    years_operated: int
+    total_workers: int
+    ifund: float
+    total_project_cost: float
+    proponent_equity: float
+
+    # Raw per-aspect text strings
+    marketing_aspect: str
+    technological_aspect: str
+    financial_aspect: str
+    management_aspect: str
+    socio_economic_aspect: str
+    environmental_aspect: str
+
+
 class EvaluationRequest(BaseModel):
     """Request model for project evaluation"""
 
@@ -150,6 +178,13 @@ class MLResponseDto(BaseModel):
     sections: List[SectionEvaluationDto] = Field(default_factory=list)
     meta_evaluation: MetaEvaluationDto
     analysis_summary: AnalysisSummaryDto
+    record: EvaluationRecordDto = Field(
+        ...,
+        description=(
+            "Raw input features (org fields + aspect texts) with no embeddings. "
+            "Intended for downstream storage and /retrain payloads."
+        ),
+    )
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -194,6 +229,7 @@ __all__ = [
     "SectionEvaluationDto",
     "MetaEvaluationDto",
     "AnalysisSummaryDto",
+    "EvaluationRecordDto",
     "EvaluationRequest",
     "MLResponseDto",
 ]

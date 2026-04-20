@@ -1,6 +1,6 @@
 {
   "aspect": "technological",
   "model_type": "aspect_classifier",
-  "classifier": "GradientBoosting",
+  "classifier": "AdaBoost",
   "random_state": 42
 }

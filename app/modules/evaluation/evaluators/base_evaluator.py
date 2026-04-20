@@ -3,8 +3,10 @@ Mock Base Evaluator
 Base class for all section evaluators
 """
 
+import logging
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional, Any
+
 from app.modules.evaluation.dto import (
     CategoryName,
     SectionEvaluationDto,
@@ -13,6 +15,8 @@ from app.modules.evaluation.dto import (
     ModelMetadataDto,
 )
 from app.ml.training.config.target_config import TargetConfig
+
+logger = logging.getLogger(__name__)
 
 
 class BaseEvaluator(ABC):
@@ -28,6 +32,29 @@ class BaseEvaluator(ABC):
         """
         self.section_id = section_id
         self.section_name: CategoryName = section_name
+
+    def _get_embedding_or_fallback(
+        self, data: Dict[str, Any], embedding_key: str, feature_dim: int
+    ) -> Any:
+        """
+        Retrieve an embedding from data, logging if fallback to zeros is used.
+
+        Args:
+            data: Dictionary containing extracted data and embeddings.
+            embedding_key: Key to look up (e.g., "technological_bert_embeddings").
+            feature_dim: Dimension of the embedding; used for zero-vector fallback.
+
+        Returns:
+            Numpy array of shape (feature_dim,), either the embedding or zeros.
+        """
+        import numpy as np
+
+        if embedding_key not in data:
+            logger.warning(
+                f"{embedding_key} not found; using zero-vector fallback (dim={feature_dim})"
+            )
+            return np.zeros(feature_dim, dtype=np.float32)
+        return data[embedding_key]
 
     @abstractmethod
     async def evaluate(

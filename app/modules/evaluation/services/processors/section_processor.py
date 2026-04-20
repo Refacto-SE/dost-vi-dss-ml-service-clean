@@ -9,7 +9,7 @@ from typing import Dict, Any, List
 
 import numpy as np
 
-from app.modules.evaluation.constants import get_bert_embedding_dim
+from app.modules.evaluation.constants import get_aspect_model_metadata
 from app.modules.evaluation.dto import SectionEvaluationDto
 from app.modules.evaluation.evaluators import (
     FinancialEvaluator,
@@ -35,6 +35,7 @@ class SectionProcessor:
         self.socioeconomic_evaluator = SocioEconomicEvaluator()
         self.environmental_evaluator = EnvironmentalEvaluator()
         self._marketing_predictor = MarketingPredictor()
+        self._marketing_model_meta = get_aspect_model_metadata("marketing")
 
     async def evaluate_sections(
         self,
@@ -112,17 +113,19 @@ class SectionProcessor:
             1-D probability array, or None on failure.
         """
         try:
-            bert_dim = get_bert_embedding_dim()
+            feature_dim = self._marketing_model_meta.feature_dimension or 50
+            if "marketing_bert_embeddings" not in extracted_details:
+                logger.warning(
+                    f"marketing_bert_embeddings not found; using zero-vector fallback (dim={feature_dim})"
+                )
             feature_vector: np.ndarray = extracted_details.get(
                 "marketing_bert_embeddings",
-                extracted_details.get(
-                    "bert_embeddings", np.zeros(bert_dim, dtype=np.float32)
-                ),
+                np.zeros(feature_dim, dtype=np.float32),
             )
             model = self._marketing_predictor.load_model()
             vec = feature_vector.reshape(1, -1)
             proba: np.ndarray = model.predict_proba(vec)[0]
             return proba
         except Exception as e:
-            logger.warning("Marketing probability extraction failed: %s", e)
+            logger.warning(f"Marketing probability extraction failed: {e}")
             return None

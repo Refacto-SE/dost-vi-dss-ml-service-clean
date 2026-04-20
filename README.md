@@ -367,12 +367,28 @@ poetry run nlp
 - Performs sentence tokenization, word tokenization, and POS tagging
 - Saves processed data with NLP features to CSV
 
+#### NLP PCA Reduction
+
+Run dimensionality reduction on NLP embeddings:
+
+```bash
+poetry run nlp-pca
+```
+
+**What it does:**
+
+- Applies Principal Component Analysis (PCA) to BERT embeddings
+- Reduces embedding dimensions for improved model performance
+- Generates PCA models for each aspect category
+- Saves dimensionality-reduced embeddings for training
+
 **Configuration:**
 
 - Extraction script: `app/ml/data/extraction/main.py`
 - Cleaning script: `app/ml/data/cleaning/main.py`
 - Labeling script: `app/ml/data/labeling/main.py`
 - NLP script: `app/ml/nlp/main.py`
+- NLP PCA script: `app/ml/nlp/pca.py`
 - Defined in `pyproject.toml` under `[tool.poetry.scripts]`
 
 ---

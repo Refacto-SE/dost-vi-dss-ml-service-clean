@@ -42,19 +42,18 @@ class MarketingEvaluator(BaseEvaluator):
 
         Args:
             data: Extracted project data dictionary containing marketing fields
-                  and a ``bert_embeddings`` key with a numpy array (dim=384).
+            and optional ``marketing_bert_embeddings`` vector.
             tna_data: Optional TNA aspect texts for additional LLM context.
 
         Returns:
             SectionEvaluationDto with marketing analysis results.
         """
         logger.info("Evaluating Market Potential section")
-        org_dim = self._model_meta.feature_dimension or 8
+        feature_dim = self._model_meta.feature_dimension or 50
 
-        # Use marketing-specific BERT embeddings, fall back to combined
-        feature_vector: np.ndarray = data.get(
-            "marketing_bert_embeddings",
-            data.get("bert_embeddings", np.zeros(org_dim, dtype=np.float32)),
+        # Use marketing-specific BERT embeddings, fall back to a zero vector
+        feature_vector: np.ndarray = self._get_embedding_or_fallback(
+            data, "marketing_bert_embeddings", feature_dim
         )
 
         # 1. Predict

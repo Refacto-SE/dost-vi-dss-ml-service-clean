@@ -9,10 +9,13 @@ from typing import Any, Dict
 
 import numpy as np
 
+from app.core.config import settings
 from app.ml.nlp.bert.embeddings import BERTEmbeddingService
+from app.ml.nlp.pca import load_pca_model
 from app.modules.evaluation.constants import ASPECT_FIELDS, set_bert_embedding_dim
 
 logger = logging.getLogger(__name__)
+PCA_MODELS_DIR = settings.trained_models_dir / "pca_models"
 
 _bert_service: BERTEmbeddingService | None = None
 
@@ -25,7 +28,7 @@ def _get_bert_service() -> BERTEmbeddingService:
         _bert_service = BERTEmbeddingService()
         set_bert_embedding_dim(_bert_service.embedding_dimension)
         logger.info(
-            "BERT embedding service ready (dim=%d)", _bert_service.embedding_dimension
+            f"BERT embedding service ready (dim={_bert_service.embedding_dimension})"
         )
     return _bert_service
 
@@ -33,42 +36,57 @@ def _get_bert_service() -> BERTEmbeddingService:
 class BERTFeatureExtractor:
     """Enriches extracted details with BERT embeddings for every aspect."""
 
+    @staticmethod
+    def _apply_pca_if_available(vec: np.ndarray, aspect_name: str) -> np.ndarray:
+        """Apply a pre-fitted PCA model for the given aspect if present."""
+        pca_path = PCA_MODELS_DIR / f"{aspect_name}_pca.pkl"
+        if not pca_path.exists():
+            logger.warning(f"PCA model not found at {pca_path}, using raw embedding")
+            return vec
+
+        try:
+            pca_model: Any = load_pca_model(pca_path)
+            if pca_model is None:
+                logger.warning(
+                    f"PCA transform failed for {aspect_name}, using raw embedding: model unavailable"
+                )
+                return vec
+
+            reshaped_vec = np.array(vec).reshape(1, -1)
+            return pca_model.transform(reshaped_vec)[0]
+        except Exception as exc:
+            logger.warning(
+                f"PCA transform failed for {aspect_name}, using raw embedding: {exc}"
+            )
+            return vec
+
     def enrich(self, extracted_details: Dict[str, Any]) -> Dict[str, Any]:
         """
         Generate BERT embeddings for each aspect text and add them to the dict.
-
-        Also creates a combined ``bert_embeddings`` key (mean-pooled across
-        aspects) for evaluators that expect a single embedding vector.
 
         Args:
             extracted_details: Dictionary produced by DocumentExtractor.to_dict()
 
         Returns:
-            The same dictionary, augmented with ``*_bert_embeddings`` and
-            ``bert_embeddings`` keys.
+            The same dictionary, augmented with ``*_bert_embeddings`` keys.
         """
         service = _get_bert_service()
         dim = service.embedding_dimension
 
-        all_embeddings: list[np.ndarray] = []
-
         for text_key, emb_key in ASPECT_FIELDS:
+            aspect_name = text_key.removesuffix("_aspect")
             text: str = extracted_details.get(text_key) or ""
             if text.strip():
-                embedding: np.ndarray = service.generate_embeddings(text)
+                raw_embedding: np.ndarray = service.generate_embeddings(text)
             else:
-                embedding = np.zeros(dim, dtype=np.float32)
+                raw_embedding = np.zeros(dim, dtype=np.float32)
 
-            extracted_details[emb_key] = embedding
-            all_embeddings.append(embedding)
-
-        # Mean-pool across aspects for a single combined vector
-        combined = np.mean(all_embeddings, axis=0).astype(np.float32)
-        extracted_details["bert_embeddings"] = combined
+            extracted_details[emb_key] = self._apply_pca_if_available(
+                raw_embedding,
+                aspect_name,
+            )
 
         logger.info(
-            "BERT embeddings generated for %d aspects (dim=%d)",
-            len(ASPECT_FIELDS),
-            dim,
+            f"BERT embeddings generated for {len(ASPECT_FIELDS)} aspects (dim={dim})"
         )
         return extracted_details

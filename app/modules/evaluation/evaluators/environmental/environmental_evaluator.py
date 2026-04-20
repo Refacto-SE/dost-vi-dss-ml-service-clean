@@ -18,7 +18,6 @@ from . import (
 from app.modules.evaluation.constants import (
     SectionIds,
     get_aspect_model_metadata,
-    get_bert_embedding_dim,
 )
 from app.modules.evaluation.dto import ModelMetadataDto, SectionEvaluationDto
 from app.ml.training.config.target_config import TargetConfig
@@ -50,7 +49,7 @@ class EnvironmentalEvaluator(BaseEvaluator):
         Args:
             data: Extracted project data dictionary containing:
                 - environmental_bert_embeddings: BERT embeddings for environmental aspect
-                - bert_embeddings: Combined BERT embeddings (fallback)
+                - optional per-aspect embedding vectors used by evaluators
             tna_data: Optional TNA aspect texts for additional LLM context.
 
         Returns:
@@ -60,11 +59,10 @@ class EnvironmentalEvaluator(BaseEvaluator):
             "Evaluating Environmental and Health Impact & Gender Sensitivity section"
         )
 
-        # Use environmental-specific BERT embeddings, fall back to combined
-        bert_dim = get_bert_embedding_dim()
-        feature_vector: np.ndarray = data.get(
-            "environmental_bert_embeddings",
-            data.get("bert_embeddings", np.zeros(bert_dim, dtype=np.float32)),
+        # Use environmental-specific BERT embeddings, fall back to a zero vector
+        feature_dim = self._model_meta.feature_dimension or 50
+        feature_vector: np.ndarray = self._get_embedding_or_fallback(
+            data, "environmental_bert_embeddings", feature_dim
         )
 
         # 1. Predict

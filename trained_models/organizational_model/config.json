@@ -4,6 +4,6 @@
   "enable_feature_scaling": true,
   "handle_missing_values": true,
   "missing_value_strategy": "median",
-  "classifier": "LogisticRegression",
+  "classifier": "GradientBoosting",
   "random_state": 42
 }

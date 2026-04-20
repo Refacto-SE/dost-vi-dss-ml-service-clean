@@ -176,24 +176,6 @@ class TextLengthThresholds:
 TEXT_LENGTH_THRESHOLDS = TextLengthThresholds()
 
 
-# ── LLM Generation Parameters ───────────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class LLMParams:
-    """Tuneable LLM generation parameters."""
-
-    max_tokens: int = 2048
-    temperature: float = 0.0
-    prompt_truncation_length: int = 2048
-    max_recommendations: int = 3
-    max_action_items_per_rec: int = 5
-    availability_timeout: float = 5.0
-
-
-LLM_PARAMS = LLMParams()
-
-
 # ── Model Metadata Loader ───────────────────────────────────────────────────
 
 
@@ -390,8 +372,6 @@ __all__ = [
     "FINANCIAL_RULES",
     "TextLengthThresholds",
     "TEXT_LENGTH_THRESHOLDS",
-    "LLMParams",
-    "LLM_PARAMS",
     # Model metadata
     "ModelMetadata",
     "load_model_metadata",

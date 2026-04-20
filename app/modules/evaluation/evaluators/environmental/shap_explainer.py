@@ -4,14 +4,12 @@ Generates SHAP-based explanations for the environmental aspect prediction.
 """
 
 import logging
-import pickle
 from pathlib import Path
 from typing import Any, Optional
 
-import numpy as np
-
 from app.core.config import settings
 from app.modules.evaluation.evaluators.base_shap_explainer import BaseShapExplainer
+from app.modules.evaluation.utils.shap_factory import get_explainer_for_model
 
 logger = logging.getLogger(__name__)
 
@@ -19,32 +17,12 @@ _MODEL_PATH: Path = (
     settings.trained_models_dir / "aspect_models" / "environmental" / "model.pkl"
 )
 
-_explainer = None
-
-
-def _load_explainer():
-    global _explainer
-    if _explainer is None:
-        try:
-            import shap
-
-            with open(_MODEL_PATH, "rb") as f:
-                model = pickle.load(f)
-            # KernelExplainer is model-agnostic and works with AdaBoostClassifier.
-            # A single zero-vector row is used as the background reference.
-            background = np.zeros((1, 384))
-            _explainer = shap.KernelExplainer(model.predict_proba, background)
-            logger.info("Environmental SHAP explainer initialised (KernelExplainer)")
-        except Exception as e:
-            logger.warning("Could not initialise SHAP explainer: %s", e)
-    return _explainer
-
 
 class EnvironmentalShapExplainer(BaseShapExplainer):
     """Produces human-readable explanations from SHAP values for the environmental model."""
 
     def _load_shap_explainer(self) -> Any:
-        return _load_explainer()
+        return get_explainer_for_model(_MODEL_PATH)
 
     def _shap_aspect_label(self) -> str:
         return "environmental aspect quality"

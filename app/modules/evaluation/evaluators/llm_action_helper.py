@@ -8,7 +8,8 @@ import json
 import logging
 from typing import Any, Dict, List, Optional
 
-from app.modules.evaluation.constants import LLM_PARAMS, SCORE_THRESHOLDS
+from app.core.config import settings
+from app.modules.evaluation.constants import SCORE_THRESHOLDS
 from app.modules.evaluation.dto import ActionItemDto, RecommendationDto, CategoryName
 from app.modules.evaluation.utils.validate_llm_description import (
     validate_llm_description,
@@ -102,7 +103,7 @@ async def generate_llm_recommendations(
 
     # Get count and impact level from success_label
     config = get_label_config(success_label)
-    count = config["count"]
+    count = min(config["count"], settings.llm_max_recommendations)
     impact_level = config["impact_level"]
 
     client = get_llm_client()
@@ -144,7 +145,7 @@ def _build_prompt(
     tna_text: str = "",
 ) -> str:
     """Build a concise prompt for the LLM."""
-    max_len = LLM_PARAMS.prompt_truncation_length
+    max_len = settings.llm_prompt_truncation_length
     truncated = section_text[:max_len] if len(section_text) > max_len else section_text
 
     project_title = data.get("project_title", "Unknown Project")
@@ -211,7 +212,7 @@ def _parse_llm_response(
                     display_order=j + 1,
                 )
                 for j, ai in enumerate(
-                    deduped_action_texts[: LLM_PARAMS.max_action_items_per_rec]
+                    deduped_action_texts[: settings.llm_max_action_items]
                 )
             ]
 

@@ -18,7 +18,6 @@ from . import (
 from app.modules.evaluation.constants import (
     SectionIds,
     get_aspect_model_metadata,
-    get_bert_embedding_dim,
 )
 from app.modules.evaluation.dto import ModelMetadataDto, SectionEvaluationDto
 from app.ml.training.config.target_config import TargetConfig
@@ -46,7 +45,7 @@ class ManagementEvaluator(BaseEvaluator):
 
         Args:
             data: Extracted project data dictionary containing management fields
-                  and a ``bert_embeddings`` key with a numpy array (dim=384).
+            and optional ``management_bert_embeddings`` vector.
             tna_data: Optional TNA aspect texts for additional LLM context.
 
         Returns:
@@ -54,11 +53,10 @@ class ManagementEvaluator(BaseEvaluator):
         """
         logger.info("Evaluating Management Capability section")
 
-        # Use management-specific BERT embeddings, fall back to combined
-        bert_dim = get_bert_embedding_dim()
-        feature_vector: np.ndarray = data.get(
-            "management_bert_embeddings",
-            data.get("bert_embeddings", np.zeros(bert_dim, dtype=np.float32)),
+        # Use management-specific BERT embeddings, fall back to a zero vector
+        feature_dim = self._model_meta.feature_dimension or 50
+        feature_vector: np.ndarray = self._get_embedding_or_fallback(
+            data, "management_bert_embeddings", feature_dim
         )
 
         # 1. Predict
