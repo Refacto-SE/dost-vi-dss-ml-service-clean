@@ -6,7 +6,6 @@ Feature engineering is delegated to app/ml/features module.
 Target variable is driven by TargetConfig (Status or rate_of_refund_class).
 """
 
-import ast
 import logging
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -16,6 +15,11 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from app.ml.training.config.target_config import TargetConfig
+from app.ml.training.utils.embedding_utils import parse_embedding
+from app.ml.training.utils.label_utils import (
+    derive_label_from_aspect_targets,
+    log_class_distribution,
+)
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -94,14 +98,29 @@ class DataLoader:
             self.df.drop(columns=cols_present, inplace=True)
             logger.info(f"Dropped columns: {cols_present}")
 
-        # Drop rows with missing values in the target column
-        target_col = self.target_config.label_column
-        initial_count = len(self.df)
-        self.df.dropna(subset=[target_col], inplace=True)
-        dropped_count = initial_count - len(self.df)
-
-        if dropped_count > 0:
-            logger.warning(f"Dropped {dropped_count} rows with missing {target_col}")
+        # For status target, rows with missing status cannot be used.
+        # For rate_of_refund target, labels are prepared later with aspect-first fallback,
+        # so we intentionally keep rows even when rate_of_refund is missing.
+        if self.target_config.is_status_target:
+            target_col = self.target_config.label_column
+            initial_count = len(self.df)
+            self.df.dropna(subset=[target_col], inplace=True)
+            dropped_count = initial_count - len(self.df)
+            if dropped_count > 0:
+                logger.warning(
+                    f"Dropped {dropped_count} rows with missing {target_col}"
+                )
+        else:
+            rate_col = self.target_config.rate_of_refund_column
+            missing_rate = (
+                int(self.df[rate_col].isna().sum()) if rate_col in self.df else 0
+            )
+            if missing_rate > 0:
+                logger.info(
+                    "Retaining %d row(s) with missing %s for aspect-first label derivation",
+                    missing_rate,
+                    rate_col,
+                )
 
         logger.info(f"Dataset shape after cleaning: {self.df.shape}")
 
@@ -119,7 +138,7 @@ class DataLoader:
                 raise ValueError(f"Missing embedding column: {embedding_col}")
 
             embeddings = np.array(
-                [self._parse_embedding(emb) for emb in self.df[embedding_col]]
+                [parse_embedding(emb) for emb in self.df[embedding_col]]
             )
 
             self.aspect_embeddings[aspect] = embeddings
@@ -179,7 +198,8 @@ class DataLoader:
         label_to_idx = {label: idx for idx, label in enumerate(label_classes_array)}
         self.labels = np.array([label_to_idx[label] for label in self.df[status_col]])
 
-        self._log_class_distribution()
+        if self.labels is not None and self.label_classes is not None:
+            log_class_distribution(self.labels, self.label_classes)
 
     def _prepare_rate_of_refund_labels(self) -> None:
         """Prepare rate_of_refund classification as the target variable."""
@@ -189,15 +209,53 @@ class DataLoader:
         logger.info("Preparing target labels (target: rate_of_refund_class)")
 
         col = self.target_config.rate_of_refund_column
-        if col not in self.df.columns:
+        has_rate_column = col in self.df.columns
+        available_aspect_target_cols = [
+            target_col
+            for target_col in self.ASPECT_TARGET_COLUMNS.values()
+            if target_col in self.df.columns
+        ]
+
+        if not has_rate_column and not available_aspect_target_cols:
             raise ValueError(
-                f"Column '{col}' not found in dataset. "
-                "Cannot prepare rate_of_refund target labels."
+                "Cannot prepare rate_of_refund target labels. "
+                f"Expected '{col}' and/or per-aspect target columns."
             )
 
-        # Classify rate_of_refund rates into categories
-        rate_of_refund_classes = self.df[col].apply(
-            self.target_config.classify_rate_of_refund
+        derived_labels: list[str] = []
+        valid_mask: list[bool] = []
+        sourced_from_aspects = 0
+        sourced_from_rate = 0
+
+        for _, row in self.df.iterrows():
+            label = derive_label_from_aspect_targets(
+                row,
+                self.ASPECT_TARGET_COLUMNS,
+                self.VALID_ASPECT_LABELS,
+                self.target_config.rate_of_refund_class_labels,
+            )
+            if label is not None:
+                sourced_from_aspects += 1
+            elif has_rate_column and pd.notna(row[col]):
+                label = self.target_config.classify_rate_of_refund(float(row[col]))
+                sourced_from_rate += 1
+
+            if label is not None:
+                derived_labels.append(label)
+                valid_mask.append(True)
+            else:
+                valid_mask.append(False)
+
+        dropped_count = len(self.df) - len(derived_labels)
+        if dropped_count > 0:
+            logger.warning(
+                "Dropped %d row(s) with no usable label source (missing per-aspect targets and %s)",
+                dropped_count,
+                col,
+            )
+
+        self.df = self.df.loc[pd.Series(valid_mask, index=self.df.index)].reset_index(
+            drop=True
         )
 
         self.label_classes = np.array(self.target_config.rate_of_refund_class_labels)
@@ -205,27 +263,20 @@ class DataLoader:
             label: idx
             for idx, label in enumerate(self.target_config.rate_of_refund_class_labels)
         }
-        self.labels = np.array(
-            [label_to_idx[label] for label in rate_of_refund_classes]
-        )
+        self.labels = np.array([label_to_idx[label] for label in derived_labels])
 
         logger.info(
             f"  Thresholds: Low < {self.target_config.rate_of_refund_low_threshold}% | "
             f"Medium < {self.target_config.rate_of_refund_medium_threshold}% | "
             f"High >= {self.target_config.rate_of_refund_medium_threshold}%"
         )
-        self._log_class_distribution()
-
-    def _log_class_distribution(self) -> None:
-        """Log the distribution of target labels."""
-        if self.labels is None or self.label_classes is None:
-            return
-
-        logger.info("  Class distribution:")
-        for idx, class_name in enumerate(self.label_classes):
-            count = int(np.sum(self.labels == idx))
-            percentage = count / len(self.labels) * 100
-            logger.info(f"    {class_name}: {count} samples ({percentage:.1f}%)")
+        logger.info(
+            "  Label source usage: per-aspect=%d, rate_of_refund=%d",
+            sourced_from_aspects,
+            sourced_from_rate,
+        )
+        if self.labels is not None and self.label_classes is not None:
+            log_class_distribution(self.labels, self.label_classes)
 
     def create_splits(self) -> None:
         """Create stratified train-test splits for all data sources."""
@@ -257,14 +308,31 @@ class DataLoader:
 
             target_col = self.ASPECT_TARGET_COLUMNS.get(aspect)
             if target_col and target_col in self.df.columns:
-                aspect_labels = np.array(
-                    [label_to_idx[v] for v in self.df[target_col].str.lower()]
+                normalized_labels = (
+                    self.df[target_col].astype("string").str.strip().str.lower()
                 )
-                y_train = aspect_labels[train_idx]
-                y_test = aspect_labels[test_idx]
-                logger.info(
-                    f"  {aspect}: using per-aspect target column '{target_col}'"
-                )
+                valid_mask = normalized_labels.isin(self.VALID_ASPECT_LABELS)
+
+                if bool(valid_mask.all()):
+                    aspect_labels = np.array(
+                        [label_to_idx[v] for v in normalized_labels.tolist()]
+                    )
+                    y_train = aspect_labels[train_idx]
+                    y_test = aspect_labels[test_idx]
+                    logger.info(
+                        f"  {aspect}: using per-aspect target column '{target_col}'"
+                    )
+                else:
+                    invalid_count = int((~valid_mask).sum())
+                    y_train = self.labels[train_idx]
+                    y_test = self.labels[test_idx]
+                    logger.warning(
+                        "  %s: target column '%s' has %d invalid/missing labels — "
+                        "falling back to global labels",
+                        aspect,
+                        target_col,
+                        invalid_count,
+                    )
             else:
                 # Fall back to global labels if column not present
                 y_train = self.labels[train_idx]
@@ -348,17 +416,3 @@ class DataLoader:
             raise ValueError("Labels not prepared. Call prepare_labels() first.")
 
         return self.label_classes
-
-    @staticmethod
-    def _parse_embedding(embedding_str: Any) -> np.ndarray:
-        """Convert string representation of embeddings to numpy array.
-
-        Args:
-            embedding_str: String representation of list or actual list
-
-        Returns:
-            Numpy array of embeddings
-        """
-        if isinstance(embedding_str, str):
-            return np.array(ast.literal_eval(embedding_str))
-        return np.array(embedding_str)

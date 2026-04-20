@@ -1,0 +1,5 @@
+{
+  "best_f1_weighted": 0.6254317111459968,
+  "best_model": "AdaBoost",
+  "train_samples": 174
+}
