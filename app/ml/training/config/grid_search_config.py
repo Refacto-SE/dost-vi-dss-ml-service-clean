@@ -2,8 +2,8 @@
 Grid search configuration.
 
 Defines hyperparameter search spaces for all model types used in training.
-Supports Logistic Regression, Random Forest, Gradient Boosting, Decision Tree,
-AdaBoost, and MLP classifiers.
+Supports Logistic Regression, Random Forest, Extra Trees, Gradient Boosting,
+Histogram Gradient Boosting, Decision Tree, AdaBoost, and MLP classifiers.
 """
 
 from dataclasses import dataclass, field
@@ -35,6 +35,17 @@ class GridSearchConfig:
         }
     )
 
+    # Extra Trees hyperparameters
+    extra_trees_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "n_estimators": [50, 100, 200],
+            "max_depth": [5, 10, 15, None],
+            "min_samples_split": [2, 5, 10],
+            "min_samples_leaf": [1, 2, 4],
+            "class_weight": ["balanced"],
+        }
+    )
+
     # Gradient Boosting hyperparameters
     gradient_boosting_params: Dict[str, List[Any]] = field(
         default_factory=lambda: {
@@ -42,6 +53,17 @@ class GridSearchConfig:
             "learning_rate": [0.01, 0.1, 0.2],
             "max_depth": [3, 5, 7],
             "subsample": [0.8, 1.0],
+        }
+    )
+
+    # Histogram Gradient Boosting hyperparameters
+    hist_gradient_boosting_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "max_iter": [100, 200, 300],
+            "learning_rate": [0.01, 0.1, 0.2],
+            "max_depth": [3, 5, 7, None],
+            "min_samples_leaf": [20, 40, 80],
+            "l2_regularization": [0.0, 0.1, 1.0],
         }
     )
 
@@ -85,7 +107,9 @@ class GridSearchConfig:
         param_mapping = {
             "LogisticRegression": self.logistic_regression_params,
             "RandomForest": self.random_forest_params,
+            "ExtraTrees": self.extra_trees_params,
             "GradientBoosting": self.gradient_boosting_params,
+            "HistGradientBoosting": self.hist_gradient_boosting_params,
             "DecisionTree": self.decision_tree_params,
             "AdaBoost": self.adaboost_params,
             "MLP": self.mlp_params,
