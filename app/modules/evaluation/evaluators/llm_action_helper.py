@@ -8,7 +8,8 @@ import json
 import logging
 from typing import Any, Dict, List, Optional
 
-from app.modules.evaluation.constants import LLM_PARAMS, SCORE_THRESHOLDS
+from app.core.config import settings
+from app.modules.evaluation.constants import SCORE_THRESHOLDS
 from app.modules.evaluation.dto import ActionItemDto, RecommendationDto, CategoryName
 from app.modules.evaluation.utils.validate_llm_description import (
     validate_llm_description,
@@ -211,7 +212,7 @@ def _parse_llm_response(
                     display_order=j + 1,
                 )
                 for j, ai in enumerate(
-                    deduped_action_texts[: LLM_PARAMS.max_action_items_per_rec]
+                    deduped_action_texts[: settings.llm_max_action_items]
                 )
             ]
 
