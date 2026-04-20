@@ -5,6 +5,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from app.core.config import settings
+from app.ml.training.config.target_config import TargetConfig
+
 from .config import LabelingConfig
 from .utils import best_fuzzy_match, normalize_identifier
 
@@ -134,6 +137,10 @@ class LabelMerger:
                 f"across identifier columns: {list(group_index.keys())}"
             )
 
+        # Derive per-aspect target labels from rate_of_refund.
+        # Rows with missing rate_of_refund keep missing targets (NaN/None).
+        self._populate_aspect_targets(output_df)
+
         # Drop temporary normalized merge columns
         for dest_col in valid_dest_cols:
             merge_norm_col = f"_merge_norm_{dest_col}"
@@ -149,3 +156,20 @@ class LabelMerger:
 
         output_df.to_csv(output_path, index=False)
         logger.info(f"Labeled dataset saved to {output_path}")
+
+    @staticmethod
+    def _populate_aspect_targets(output_df: pd.DataFrame) -> None:
+        """Generate target_* columns from rate_of_refund using configured thresholds."""
+        target_config = TargetConfig()
+        target_cols = [f"target_{aspect}" for aspect in settings.EXPECTED_ASPECTS]
+
+        def classify_or_none(value: float | int | str | None) -> str | None:
+            if value is None:
+                return None
+            if isinstance(value, float) and pd.isna(value):
+                return None
+            return target_config.classify_rate_of_refund(float(value))
+
+        base_targets = output_df["rate_of_refund"].map(classify_or_none)
+        for target_col in target_cols:
+            output_df[target_col] = base_targets

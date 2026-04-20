@@ -5,6 +5,7 @@ from app.modules import (
     health_router,
     evaluation_router,
     feedback_router,
+    retrain_router,
 )
 from app.common.interceptors.logging_interceptor import (
     LoggingInterceptor,
@@ -39,6 +40,7 @@ app.add_middleware(LoggingInterceptor)
 app.include_router(health_router, prefix="", tags=["Health"])
 app.include_router(evaluation_router, prefix="/api/v1", tags=["Evaluation"])
 app.include_router(feedback_router, prefix="/api/v1", tags=["Feedback"])
+app.include_router(retrain_router, prefix="/api/v1", tags=["Retrain"])
 
 
 @app.get("/")

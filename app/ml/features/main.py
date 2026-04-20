@@ -43,7 +43,7 @@ def main():
         "--output",
         type=str,
         help="Path to output CSV file",
-        default=str(settings.csv_dir / "engineered_features.csv"),
+        default=str(settings.csv_dir / "train.csv"),
     )
 
     parser.add_argument(

@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     data_root_dir: Path = Path(__file__).resolve().parents[1] / "ml" / "data"
     test_data_subdir: str = ""
 
+    # ── Champion-Challenger ──────────────────────────────────────────────
+    champion_min_samples: int = 100
+    # Challenger must beat champion by at least this factor (1.0 = must be strictly better)
+    champion_metric_threshold: float = 1.0
+
     @property
     def project_root(self) -> Path:
         """Absolute path to the project root directory."""

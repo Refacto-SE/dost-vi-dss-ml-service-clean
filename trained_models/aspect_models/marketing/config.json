@@ -1,6 +1,6 @@
 {
   "aspect": "marketing",
   "model_type": "aspect_classifier",
-  "classifier": "RandomForest",
+  "classifier": "GradientBoosting",
   "random_state": 42
 }

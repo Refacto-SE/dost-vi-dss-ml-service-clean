@@ -1,6 +1,6 @@
 {
   "aspect": "socio_economic",
   "model_type": "aspect_classifier",
-  "classifier": "AdaBoost",
+  "classifier": "GradientBoosting",
   "random_state": 42
 }

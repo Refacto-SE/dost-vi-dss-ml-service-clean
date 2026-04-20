@@ -6,6 +6,7 @@ Orchestrates processors to evaluate project proposals
 
 import logging
 
+from app.modules.evaluation.dto import EvaluationRecordDto
 from app.modules.evaluation.services.processors import (
     FileProcessor,
     ExtractionProcessor,
@@ -151,12 +152,33 @@ class EvaluationService:
 
             logger.info("Project evaluation completed successfully")
 
+            # Build the raw-input record (org features + aspect texts, no embeddings)
+            p = proposal_extracted_details
+            t = tna_extracted_details
+            record = EvaluationRecordDto(
+                profit_status=p.get("profit_status") or "Unknown",
+                organization_type=p.get("organization_type") or "Unknown",
+                enterprise_type=p.get("enterprise_type") or "Unknown",
+                years_operated=int(p.get("years_operated") or 0),
+                total_workers=int(p.get("total_workers") or 0),
+                ifund=float(p.get("ifund") or 0.0),
+                total_project_cost=float(p.get("total_project_cost") or 0.0),
+                proponent_equity=float(p.get("proponent_equity") or 0.0),
+                marketing_aspect=t.get("marketing_aspect") or "",
+                technological_aspect=t.get("technological_aspect") or "",
+                financial_aspect=t.get("financial_aspect") or "",
+                management_aspect=t.get("management_aspect") or "",
+                socio_economic_aspect=t.get("socio_economic_aspect") or "",
+                environmental_aspect=t.get("environmental_aspect") or "",
+            )
+
             return {
                 "proponent": proponent,
                 "project": metadata,
                 "sections": sections,
                 "meta_evaluation": meta_evaluation,
                 "analysis_summary": ai_summary,
+                "record": record,
             }
 
         except BadRequestException:

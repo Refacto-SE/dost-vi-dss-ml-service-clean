@@ -18,7 +18,8 @@ app/
 ├── modules/                   # Feature modules
 │   ├── health/               # Health check
 │   ├── evaluation/           # Project evaluation
-│   └── feedback/             # User feedback
+│   ├── feedback/             # Feedback collection
+│   └── retrain/              # Retraining workflow
 ├── models/                    # Data models
 └── ml/                        # ML components
     ├── data/                 # Data processing
@@ -58,6 +59,22 @@ app/
   - Controller: `feedback_controller.py`
   - Service: `feedback_service.py`
   - DTO: Feedback models
+
+### Retrain Module
+
+- **Endpoint:** `POST /api/v1/retrain`
+- **Purpose:** Append engineered labeled records and trigger retraining
+- **Components:**
+    - Router: `router.py`
+    - Service: `service.py`
+    - Schemas: `schemas.py`
+
+Retrain flow details:
+
+- Accepts raw organizational fields + raw aspect texts.
+- Applies fitted organizational scaler/encoders (`trained_models/organizational_scaler.pkl`).
+- Applies BERT embeddings + fitted PCA per aspect (`trained_models/pca_models/{aspect}_pca.pkl`).
+- Supports optional per-aspect labels and backfills missing labels from `repayment_rate` thresholds.
 
 ---
 
@@ -123,11 +140,13 @@ from app.modules import (
     health_router,
     evaluation_router,
     feedback_router,
+    retrain_router,
 )
 
 app.include_router(health_router, prefix="", tags=["Health"])
 app.include_router(evaluation_router, prefix="/api/v1", tags=["Evaluation"])
 app.include_router(feedback_router, prefix="/api/v1", tags=["Feedback"])
+app.include_router(retrain_router, prefix="/api/v1", tags=["Retrain"])
 ```
 
 ---
