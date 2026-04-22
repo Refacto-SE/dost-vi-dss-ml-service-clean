@@ -98,6 +98,19 @@ class Settings(BaseSettings):
         "proponent_equity",
     ]
 
+    # Fields eligible for LLM fallback recovery during extraction.
+    RECOVERABLE_FIELDS: tuple[str, ...] = (
+        "project_title",
+        "proponent_name",
+        "years_operated",
+        "total_workers",
+        "ifund",
+        "total_project_cost",
+        "organization_type",
+        "profit_status",
+        "enterprise_type",
+    )
+
     # ── Extraction / OCR ────────────────────────────────────────────────
     ocr_force_all_pages: bool = False
     ocr_min_text_length: int = 50
@@ -139,6 +152,10 @@ class Settings(BaseSettings):
     llm_max_action_items: int = 5
     llm_availability_timeout: float = 5.0
     llm_availability_ttl: float = 30.0  # seconds before re-checking Ollama reachability
+
+    # ── LLM Extraction Fallback ──────────────────────────────────────────
+    llm_extraction_fallback_enabled: bool = True
+    llm_extraction_max_pages: int = 4  # pages 0-3 (inclusive)
 
 
 @lru_cache()

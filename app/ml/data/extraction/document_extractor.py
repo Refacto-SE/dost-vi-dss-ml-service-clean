@@ -17,6 +17,7 @@ from .extractors import (
     AddressExtractor,
     ProjectTitleExtractor,
 )
+from .llm_extractors import LLMFieldExtractor, LLMFallbackRecovery
 from .schemas.project import ProjectDetails
 from app.core.config import settings
 import pandas as pd
@@ -50,6 +51,10 @@ class DocumentExtractor:
         self.phone_extractor = PhoneNumberExtractor()
         self.address_extractor = AddressExtractor()
         self.title_extractor = ProjectTitleExtractor()
+
+        # LLM fallback extractor (used when regex returns None on pages 0–3)
+        self.llm_field_extractor = LLMFieldExtractor()
+        self.llm_fallback_recovery = LLMFallbackRecovery(self.llm_field_extractor)
 
     def extract_aspects(
         self, page_index: int = 1
@@ -102,6 +107,7 @@ class DocumentExtractor:
         - Project aspects (marketing, technical, etc.)
         - Proponent information (name, email, phone, address)
         - Project metadata (title)
+        - LLM fallback for any fields that regex could not extract from pages 0–3
 
         Args:
             page_index: Page to start extracting aspects from (default: 2)
@@ -140,6 +146,35 @@ class DocumentExtractor:
 
             # Extract project metadata
             project_title = self.title_extractor.extract(all_text)
+
+            # ── LLM Fallback (pages 0–3 only) ────────────────────────────
+            if settings.llm_extraction_fallback_enabled:
+                recovered = self.llm_fallback_recovery.recover(
+                    fields={
+                        "project_title": project_title,
+                        "proponent_name": proponent_name,
+                        "years_operated": years_operated,
+                        "total_workers": total_workers,
+                        "ifund": ifund,
+                        "total_project_cost": total_project_cost,
+                        "organization_type": organization_type,
+                        "profit_status": profit_status,
+                        "enterprise_type": enterprise_type,
+                    },
+                    text=self._get_initial_pages_text(),
+                    filename=self.filename,
+                )
+                project_title = recovered["project_title"]
+                proponent_name = recovered["proponent_name"]
+                years_operated = recovered["years_operated"]
+                total_workers = recovered["total_workers"]
+                ifund = recovered["ifund"]
+                total_project_cost = recovered["total_project_cost"]
+                organization_type = recovered["organization_type"]
+                profit_status = recovered["profit_status"]
+                enterprise_type = recovered["enterprise_type"]
+                proponent_equity = recovered.get("proponent_equity", proponent_equity)
+            # ── End LLM Fallback ──────────────────────────────────────────
 
             # Delegate aspect extraction
             (
@@ -191,6 +226,27 @@ class DocumentExtractor:
             settings.ocr_force_all_pages
             or len(text.strip()) < settings.ocr_min_text_length
         )
+
+    def _get_initial_pages_text(self) -> str:
+        """Get combined text from pages 0 to llm_extraction_max_pages (exclusive).
+
+        Used to feed context to the LLM fallback extractor. Falls back to OCR
+        per page using the same logic as _get_all_text.
+        """
+        end_page = min(settings.llm_extraction_max_pages, len(self.doc))
+        all_text: list[str] = []
+        for page_num in range(0, end_page):
+            page = self.doc.load_page(page_num)
+            text = str(page.get_text("text"))
+            if self._needs_ocr(text):
+                logger.info(
+                    f"Page {page_num} of '{self.filename}' has little/no selectable "
+                    "text — falling back to OCR (LLM context)."
+                )
+                tp = page.get_textpage_ocr(language="eng", dpi=300, full=True)
+                text = str(page.get_text("text", textpage=tp))
+            all_text.append(text)
+        return "".join(all_text).lower()
 
     def _get_page_text_ocr(self, page_index: int) -> str:
         """Extract text from a specific page using Tesseract OCR as fallback."""
