@@ -30,8 +30,7 @@ class ProjectDto(BaseModel):
     """Project metadata extracted from documents"""
 
     project_title: str = Field(..., description="Title of the project")
-    budget: str = Field(..., description="Project budget as string")
-    duration: str = Field(..., description="Project duration as string")
+    budget: str = Field(..., description="Amount requested as string")
     sector: str = Field(..., description="Project sector/industry")
 
 

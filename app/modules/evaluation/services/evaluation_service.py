@@ -66,7 +66,9 @@ class EvaluationService:
             # Step 2: Extract ALL details using DocumentExtractor
             # This handles: financial, organizational, aspects, proponent, and metadata
             proposal_extracted_details = (
-                await self.extraction_processor.extract_all_details(proposal_bytes)
+                await self.extraction_processor.extract_all_details(
+                    proposal_bytes, filename="Proposal Document"
+                )
             )
             tna_extracted_details = (
                 await self.extraction_processor.extract_aspects_only(tna_bytes)

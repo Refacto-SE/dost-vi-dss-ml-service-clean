@@ -190,14 +190,10 @@ class ExtractionProcessor:
         logger.info("Creating ProjectDto from extracted details")
 
         # Format budget
-        budget = extracted_details.get("total_project_cost")
+        budget = extracted_details.get("ifund")
         budget_str = "0"
         if budget is not None and budget > 0:
             budget_str = f"{budget}"
-
-        # Duration - default to 36 months
-        duration_str = "36"
-
         # Sector from enterprise type
         sector = extracted_details.get("sector") or "Unknown"
 
@@ -207,7 +203,6 @@ class ExtractionProcessor:
         return ProjectDto(
             project_title=title,
             budget=budget_str,
-            duration=duration_str,
             sector=sector,
         )
 
