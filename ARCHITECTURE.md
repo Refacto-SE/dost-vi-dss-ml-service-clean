@@ -18,7 +18,6 @@ app/
 ├── modules/                   # Feature modules
 │   ├── health/               # Health check
 │   ├── evaluation/           # Project evaluation
-│   ├── feedback/             # Feedback collection
 │   └── retrain/              # Retraining workflow
 ├── models/                    # Data models
 └── ml/                        # ML components
@@ -51,14 +50,14 @@ app/
   - Analyzers: AI summary, score calculation
   - DTO: Request/response models
 
-### Feedback Module
+### Accuracy Module
 
-- **Endpoint:** `POST /api/v1/feedback`
-- **Purpose:** Collect user feedback
+- **Endpoint:** `GET /api/v1/accuracy`
+- **Purpose:** Expose average model accuracy across all deployed base models
 - **Components:**
-  - Controller: `feedback_controller.py`
-  - Service: `feedback_service.py`
-  - DTO: Feedback models
+  - Controller: `accuracy_controller.py`
+  - Service: `accuracy_service.py`
+  - DTO: Accuracy response model
 
 ### Retrain Module
 
@@ -139,13 +138,11 @@ Modules are registered in `main.py`:
 from app.modules import (
     health_router,
     evaluation_router,
-    feedback_router,
     retrain_router,
 )
 
 app.include_router(health_router, prefix="", tags=["Health"])
 app.include_router(evaluation_router, prefix="/api/v1", tags=["Evaluation"])
-app.include_router(feedback_router, prefix="/api/v1", tags=["Feedback"])
 app.include_router(retrain_router, prefix="/api/v1", tags=["Retrain"])
 ```
 
@@ -155,8 +152,8 @@ app.include_router(retrain_router, prefix="/api/v1", tags=["Retrain"])
 
 1. **Text Extraction** → Extract text from PDF/DOCX documents
 2. **Metadata Extraction** → Parse project and proponent information
-3. **Section Evaluation** → Evaluate each project section
-4. **Score Calculation** → Compute overall scores
+3. **Section Evaluation** → Evaluate each project section using trained aspect and organizational models
+4. **Weighted Average** → Compute overall score as weighted mean of section scores (weights defined per section in `SECTION_DEFS`)
 5. **AI Analysis** → Generate insights and recommendations
 6. **Response Assembly** → Build complete response
 

@@ -285,8 +285,6 @@ def test_endpoint(client):
 Follow RESTful conventions:
 
 - `POST /api/v1/evaluate` - Create/evaluate
-- `GET /api/v1/feedback` - List resources
-- `POST /api/v1/feedback` - Create resource
 - `GET /health` - Health checks (no version prefix)
 
 ### 2. **Response Format**
@@ -512,7 +510,7 @@ poetry run mypy app/
 
 ## Questions to Ask Before Generating Code
 
-1. **Which module does this belong to?** (health, evaluation, feedback, etc.)
+1. **Which module does this belong to?** (health, evaluation, retrain, etc.)
 2. **Is this a controller, service, or DTO?**
 3. **Does this need authentication/authorization?**
 4. **Should this be async?**
@@ -533,4 +531,4 @@ poetry run mypy app/
 - **Security**: Validate all inputs, protect sensitive data
 - **Performance**: Use async for I/O, cache models, optimize ML pipelines
 
-When in doubt, refer to existing modules (health, evaluation, feedback) as examples.
+When in doubt, refer to existing modules (health, evaluation, retrain) as examples.

@@ -100,7 +100,7 @@ class SectionIds:
 
 @dataclass(frozen=True)
 class ScoreThresholds:
-    """Centralised thresholds used for status labels, summaries, and proba mapping."""
+    """Centralised thresholds used for status labels and summaries."""
 
     # Status-label boundaries (from meta_processor.determine_status_label)
     # Maps to frontend: Likely Successful / Moderate Risk / At Risk / Needs Revision
@@ -119,30 +119,11 @@ class ScoreThresholds:
     low_performer: float = 65.0
     low_scoring_section: float = 60.0
 
-    # Score-to-proba mapping (final_decision_service)
-    proba_high: float = 75.0
-    proba_mid: float = 50.0
-
     # LLM skip threshold
     llm_skip: str = "None"  # temp: for demo
 
 
 SCORE_THRESHOLDS = ScoreThresholds()
-
-
-# ── Score-to-Probability Mapping ─────────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class ProbaMapping:
-    """Probability vectors returned by ``_score_to_proba``."""
-
-    high: Tuple[float, ...] = (0.05, 0.15, 0.80)
-    mid: Tuple[float, ...] = (0.10, 0.70, 0.20)
-    low: Tuple[float, ...] = (0.75, 0.20, 0.05)
-
-
-PROBA_MAPPING = ProbaMapping()
 
 
 # ── Financial Validation Rules ───────────────────────────────────────────────
@@ -269,9 +250,6 @@ def load_model_metadata(
     return meta
 
 
-# Pre-built helpers that resolve paths relative to trained_models_dir.
-
-
 def get_aspect_model_metadata(aspect: str) -> ModelMetadata:
     """Load metadata for an aspect model (e.g. ``'financial'``)."""
     return load_model_metadata(
@@ -285,14 +263,6 @@ def get_organizational_model_metadata() -> ModelMetadata:
     return load_model_metadata(
         settings.trained_models_dir / "organizational_model",
         fallback_name="organizational-classifier",
-    )
-
-
-def get_final_decision_model_metadata() -> ModelMetadata:
-    """Load metadata for the final decision model."""
-    return load_model_metadata(
-        settings.trained_models_dir / "final_decision_model",
-        fallback_name="final-decision-classifier",
     )
 
 
@@ -366,8 +336,6 @@ __all__ = [
     # Thresholds & rules
     "ScoreThresholds",
     "SCORE_THRESHOLDS",
-    "ProbaMapping",
-    "PROBA_MAPPING",
     "FinancialRules",
     "FINANCIAL_RULES",
     "TextLengthThresholds",
@@ -377,7 +345,6 @@ __all__ = [
     "load_model_metadata",
     "get_aspect_model_metadata",
     "get_organizational_model_metadata",
-    "get_final_decision_model_metadata",
     # BERT dim
     "get_bert_embedding_dim",
     "set_bert_embedding_dim",

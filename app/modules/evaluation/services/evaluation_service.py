@@ -71,7 +71,9 @@ class EvaluationService:
                 )
             )
             tna_extracted_details = (
-                await self.extraction_processor.extract_aspects_only(tna_bytes)
+                await self.extraction_processor.extract_aspects_only(
+                    tna_bytes, filename="Tna Document"
+                )
             )
 
             if not proposal_extracted_details:
@@ -112,18 +114,8 @@ class EvaluationService:
                 proposal_extracted_details, tna_extracted_details
             )
 
-            # Step 5b: Get marketing probabilities for decision model
-            marketing_probas = self.section_processor.get_marketing_probas(
-                proposal_extracted_details
-            )
-            section_probas = {}
-            if marketing_probas is not None:
-                section_probas["marketing"] = marketing_probas
-
-            # Step 6: Use the final decision model for meta-evaluation
-            overall_score, overall_confidence = self.decision_service.predict(
-                sections, section_probas
-            )
+            # Step 6: Use weighted average for meta-evaluation
+            overall_score, overall_confidence = self.decision_service.predict(sections)
             status_label = self.meta_processor.determine_status_label(overall_score)
             logger.info(
                 "Decision model prediction: score=%.1f, confidence=%.1f, status=%s",

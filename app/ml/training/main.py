@@ -5,7 +5,6 @@ This script orchestrates the complete training process:
 1. Load and prepare data (target variable driven by config)
 2. Train 5 aspect-specific models
 3. Train 1 organizational model
-4. Train final decision model / meta-model
 
 Target variable is configured via TargetConfig:
 - TargetVariable.STATUS: predict project status (default)
@@ -20,7 +19,6 @@ from pathlib import Path
 from app.ml.training.aspect_model_trainer import AspectModelTrainer
 from app.ml.training.config import TrainingPipelineConfig
 from app.ml.training.data_loader import DataLoader
-from app.ml.training.final_decision_model_trainer import FinalDecisionModelTrainer
 from app.ml.training.organizational_model_trainer import OrganizationalModelTrainer
 from app.ml.training.champion_store import (
     challenger_wins,
@@ -117,12 +115,7 @@ def main(
     model_directories = [
         MODELS_DIR / "aspect_models" / aspect for aspect in DataLoader.ASPECTS
     ]
-    model_directories.extend(
-        [
-            MODELS_DIR / "organizational_model",
-            MODELS_DIR / "final_decision_model",
-        ]
-    )
+    model_directories.append(MODELS_DIR / "organizational_model")
 
     for output_dir in model_directories:
         backup_champion_artifacts(output_dir)
@@ -188,77 +181,10 @@ def main(
     logger.info("✓ Organizational model training complete")
 
     # =========================================================================
-    # STEP 4: Generate Meta-Features (Stage 2 Training Data)
+    # STEP 4: Champion-Challenger Deployment Gate
     # =========================================================================
     logger.info("\n" + "=" * 80)
-    logger.info("STEP 4: GENERATING META-FEATURES FOR FINAL MODEL")
-    logger.info("=" * 80)
-
-    train_aspect_probas = {}
-    test_aspect_probas = {}
-
-    for aspect in DataLoader.ASPECTS:
-        X_train, X_test, _, _ = data_loader.get_split(f"{aspect}_aspect")
-
-        trainer = aspect_trainers[aspect]
-        train_proba = trainer.predict_proba(X_train)
-        test_proba = trainer.predict_proba(X_test)
-
-        train_aspect_probas[aspect] = train_proba
-        test_aspect_probas[aspect] = test_proba
-
-        logger.info(
-            f"  {aspect}: train_proba={train_proba.shape}, "
-            f"test_proba={test_proba.shape}"
-        )
-
-    train_org_proba = org_trainer.predict_proba(X_train_org)
-    test_org_proba = org_trainer.predict_proba(X_test_org)
-
-    logger.info(
-        f"  organizational: train_proba={train_org_proba.shape}, "
-        f"test_proba={test_org_proba.shape}"
-    )
-
-    # =========================================================================
-    # STEP 5: Train Final Decision Model (Meta-Model)
-    # =========================================================================
-    logger.info("\n" + "=" * 80)
-    logger.info("STEP 5: TRAINING FINAL DECISION MODEL (META-MODEL)")
-    logger.info("=" * 80)
-
-    final_trainer = FinalDecisionModelTrainer(model_config=MODEL_CFG)
-
-    X_train_meta = final_trainer.prepare_meta_features(
-        train_aspect_probas, train_org_proba
-    )
-    X_test_meta = final_trainer.prepare_meta_features(
-        test_aspect_probas, test_org_proba
-    )
-
-    _, _, y_train_final, y_test_final = data_loader.get_split(
-        f"{DataLoader.ASPECTS[0]}_aspect"
-    )
-
-    final_trainer.train(X_train_meta, y_train_final, X_test_meta, y_test_final)
-
-    final_output_dir = MODELS_DIR / "final_decision_model"
-    final_trainer.save_model(final_output_dir)
-    trained_models.append(
-        _TrainedModel(
-            model_key="final",
-            output_dir=final_output_dir,
-            best_model_name=final_trainer.best_model_name,
-            evaluation_results=final_trainer.evaluation_results,
-        )
-    )
-    logger.info("✓ Final decision model training complete")
-
-    # =========================================================================
-    # STEP 6: Champion-Challenger Deployment Gate
-    # =========================================================================
-    logger.info("\n" + "=" * 80)
-    logger.info("STEP 6: CHAMPION-CHALLENGER DEPLOYMENT")
+    logger.info("STEP 4: CHAMPION-CHALLENGER DEPLOYMENT")
     logger.info("=" * 80)
 
     outcomes: list[ModelOutcome] = []
@@ -342,11 +268,6 @@ def main(
     logger.info("\n  ✓ Organizational Model:")
     logger.info(
         f"    - {org_trainer.best_model_name} (F1: {org_trainer.best_score:.4f})"
-    )
-
-    logger.info(f"\n  ✓ Final Decision Model (target: {target_name}):")
-    logger.info(
-        f"    - {final_trainer.best_model_name} (F1: {final_trainer.best_score:.4f})"
     )
 
     logger.info("\n" + "=" * 80)
