@@ -77,17 +77,14 @@ class ExtractionProcessor:
                         extracted = self._bert_extractor.enrich(extracted)
                     except Exception as e:
                         logger.warning(
-                            "BERT enrichment failed, evaluators will use zero vectors: %s",
-                            e,
+                            f"BERT enrichment failed, evaluators will use zero vectors: {e}"
                         )
 
                     # Enrich with organizational feature vector
                     try:
                         extracted = self._org_extractor.enrich(extracted)
                     except Exception as e:
-                        logger.warning(
-                            "Organizational feature enrichment failed: %s", e
-                        )
+                        logger.warning(f"Organizational feature enrichment failed: {e}")
 
                     return extracted
                 elif details and not details.is_valid:

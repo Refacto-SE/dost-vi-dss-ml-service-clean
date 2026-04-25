@@ -209,21 +209,21 @@ def load_model_metadata(
             with open(config_path) as f:
                 config = json.load(f)
         except Exception as exc:
-            logger.warning("Failed to read %s: %s", config_path, exc)
+            logger.warning(f"Failed to read {config_path}: {exc}")
 
     if metrics_path.exists():
         try:
             with open(metrics_path) as f:
                 metrics = json.load(f)
         except Exception as exc:
-            logger.warning("Failed to read %s: %s", metrics_path, exc)
+            logger.warning(f"Failed to read {metrics_path}: {exc}")
 
     if schema_path.exists():
         try:
             with open(schema_path) as f:
                 feature_schema = json.load(f)
         except Exception as exc:
-            logger.warning("Failed to read %s: %s", schema_path, exc)
+            logger.warning(f"Failed to read {schema_path}: {exc}")
 
     classifier = config.get("classifier") or metrics.get("best_model") or "unknown"
     best_f1 = metrics.get("best_f1_weighted")
@@ -246,7 +246,7 @@ def load_model_metadata(
     )
 
     _metadata_cache[cache_key] = meta
-    logger.debug("Loaded model metadata for %s: %s", model_dir, meta)
+    logger.debug(f"Loaded model metadata for {model_dir}: {meta}")
     return meta
 
 

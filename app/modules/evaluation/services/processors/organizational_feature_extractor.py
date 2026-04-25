@@ -30,7 +30,7 @@ def _load_builder() -> OrganizationalFeatureBuilder:
     if _builder is None:
         with open(_BUILDER_PATH, "rb") as f:
             _builder = pickle.load(f)
-        logger.info("Organizational feature builder loaded from %s", _BUILDER_PATH)
+        logger.info(f"Organizational feature builder loaded from {_BUILDER_PATH}")
     if not isinstance(_builder, OrganizationalFeatureBuilder):
         raise TypeError(
             f"Expected OrganizationalFeatureBuilder, got {type(_builder).__name__}. "

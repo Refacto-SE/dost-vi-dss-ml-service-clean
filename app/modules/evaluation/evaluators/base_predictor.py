@@ -38,7 +38,7 @@ def load_model(model_path: Path, label: str) -> Any:
     if model_path not in _model_cache:
         with open(model_path, "rb") as f:
             _model_cache[model_path] = pickle.load(f)
-        logger.info("%s model loaded from %s", label, model_path)
+        logger.info(f"{label} model loaded from {model_path}")
     return _model_cache[model_path]
 
 

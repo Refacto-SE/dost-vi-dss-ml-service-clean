@@ -193,10 +193,7 @@ def main(
     min_samples_met = total_samples >= min_samples
 
     logger.info(
-        "Champion gate: total_samples=%d, min_samples=%d, threshold=%.4f",
-        total_samples,
-        min_samples,
-        threshold,
+        f"Champion gate: total_samples={total_samples}, min_samples={min_samples}, threshold={threshold:.4f}"
     )
 
     for trained in trained_models:
@@ -222,18 +219,12 @@ def main(
                 },
             )
             logger.info(
-                "✓ Promoted challenger for %s (challenger=%.4f, champion=%s)",
-                trained.model_key,
-                challenger_f1,
-                f"{champion_f1:.4f}" if champion_f1 is not None else "none",
+                f"✓ Promoted challenger for {trained.model_key} (challenger={challenger_f1:.4f}, champion={f'{champion_f1:.4f}' if champion_f1 is not None else 'none'})"
             )
         else:
             restore_champion_artifacts(trained.output_dir)
             logger.info(
-                "↺ Kept champion for %s (challenger=%.4f, champion=%s)",
-                trained.model_key,
-                challenger_f1,
-                f"{champion_f1:.4f}" if champion_f1 is not None else "none",
+                f"↺ Kept champion for {trained.model_key} (challenger={challenger_f1:.4f}, champion={f'{champion_f1:.4f}' if champion_f1 is not None else 'none'})"
             )
 
         outcomes.append(

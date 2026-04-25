@@ -84,7 +84,7 @@ class AiSummaryGenerator:
                     logger.info("LLM generated analysis summary successfully")
                     return parsed
         except Exception as e:
-            logger.warning("LLM summary generation failed: %s", e)
+            logger.warning(f"LLM summary generation failed: {e}")
 
         return None
 
@@ -134,7 +134,7 @@ class AiSummaryGenerator:
                 market_assessment=market,
             )
         except (json.JSONDecodeError, KeyError, TypeError) as e:
-            logger.debug("Failed to parse LLM summary response: %s", e)
+            logger.debug(f"Failed to parse LLM summary response: {e}")
             return None
 
     # ── Rule-based fallbacks ─────────────────────────────────────────────────

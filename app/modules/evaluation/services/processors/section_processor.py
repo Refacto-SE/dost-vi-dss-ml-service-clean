@@ -66,7 +66,7 @@ class SectionProcessor:
         # concurrent section evaluators reuse it without extra Ollama pings.
         llm_client = get_llm_client()
         available = await llm_client.check_available()
-        logger.info("Ollama LLM available for this request: %s", available)
+        logger.info(f"Ollama LLM available for this request: {available}")
 
         # Define evaluators with their names
         evaluators = [
@@ -83,18 +83,16 @@ class SectionProcessor:
                 result = await evaluator.evaluate(
                     proposal_extracted_details, tna_extracted_details
                 )
-                logger.info("%s evaluation completed", name)
+                logger.info(f"{name} evaluation completed")
                 return result
             except Exception as e:
-                logger.error("%s evaluation failed: %s", name, e, exc_info=True)
+                logger.error(f"{name} evaluation failed: {e}", exc_info=True)
                 return None
 
         results = await asyncio.gather(*[_run(name, ev) for name, ev in evaluators])
 
         sections = [r for r in results if r is not None]
-        logger.info(
-            "Completed %d/%d section evaluations", len(sections), len(evaluators)
-        )
+        logger.info(f"Completed {len(sections)}/{len(evaluators)} section evaluations")
         return sections
 
     def get_marketing_probas(

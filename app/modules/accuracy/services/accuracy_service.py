@@ -50,7 +50,7 @@ class AccuracyService:
 
         average = sum(scores) / len(scores)
         logger.info(
-            "Computed average accuracy across %d models: %.4f", len(scores), average
+            f"Computed average accuracy across {len(scores)} models: {average:.4f}"
         )
         return {"accuracy": round(average, 6)}
 
@@ -61,7 +61,7 @@ class AccuracyService:
         rather than raising, so one missing model doesn't break the whole call.
         """
         if not metrics_path.exists():
-            logger.warning("Metrics file not found: %s", metrics_path)
+            logger.warning(f"Metrics file not found: {metrics_path}")
             return None
 
         metrics = self._load_metrics(metrics_path)
@@ -69,7 +69,7 @@ class AccuracyService:
         try:
             return float(metrics["best_f1_weighted"])
         except (KeyError, TypeError, ValueError):
-            logger.warning("best_f1_weighted missing or invalid in %s", metrics_path)
+            logger.warning(f"best_f1_weighted missing or invalid in {metrics_path}")
             return None
 
     @staticmethod
@@ -79,7 +79,7 @@ class AccuracyService:
             with metrics_path.open("r", encoding="utf-8") as file:
                 return json.load(file)
         except json.JSONDecodeError as exc:
-            logger.error("Failed to parse metrics metadata at %s", metrics_path)
+            logger.error(f"Failed to parse metrics metadata at {metrics_path}")
             raise ServiceUnavailableException(
                 detail="Failed to parse metrics metadata",
             ) from exc

@@ -106,7 +106,7 @@ class LLMFieldExtractor:
 
         prompt = self._build_prompt(list(missing_fields.keys()), text)
         logger.debug(
-            "Sending LLM extraction prompt for fields: %s", list(missing_fields.keys())
+            f"Sending LLM extraction prompt for fields: {list(missing_fields.keys())}"
         )
 
         raw_response = self._client.generate(
@@ -125,7 +125,7 @@ class LLMFieldExtractor:
 
         recovered = [k for k, v in validated.items() if v is not None]
         if recovered:
-            logger.info("LLM fallback recovered field(s): %s", recovered)
+            logger.info(f"LLM fallback recovered field(s): {recovered}")
         else:
             logger.debug("LLM fallback could not recover any fields")
 
@@ -175,7 +175,7 @@ class LLMFieldExtractor:
             return json.loads(json_str)
         except json.JSONDecodeError as e:
             logger.warning(
-                "Failed to parse LLM JSON response: %s | raw: %r", e, json_str[:300]
+                f"Failed to parse LLM JSON response: {e} | raw: {json_str[:300]!r}"
             )
             return {}
 
@@ -198,7 +198,7 @@ class LLMFieldExtractor:
                 coerced = self._coerce_field(field, value)
             except (ValueError, TypeError) as e:
                 logger.debug(
-                    "LLM value coercion failed for '%s': %s (raw=%r)", field, e, value
+                    f"LLM value coercion failed for '{field}': {e} (raw={value!r})"
                 )
                 coerced = None
 
@@ -219,10 +219,7 @@ class LLMFieldExtractor:
                 if normalized.startswith(valid) or valid.startswith(normalized):
                     return valid
             logger.debug(
-                "LLM value '%s' not in valid set for '%s': %s",
-                value,
-                field,
-                VALID_VALUES[field],
+                f"LLM value '{value}' not in valid set for '{field}': {VALID_VALUES[field]}"
             )
             return None
 

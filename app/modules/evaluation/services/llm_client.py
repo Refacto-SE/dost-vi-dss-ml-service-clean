@@ -70,9 +70,7 @@ class LLMClient:
             self._checked_at = time.monotonic()
             if not self._available:
                 logger.warning(
-                    "Ollama not reachable at %s — all LLM calls will be skipped "
-                    "for this evaluation request",
-                    self.base_url,
+                    f"Ollama not reachable at {self.base_url} — all LLM calls will be skipped for this evaluation request"
                 )
             return self._available
 
@@ -138,15 +136,13 @@ class LLMClient:
                 return data.get("response", "").strip()
         except httpx.ConnectError:
             logger.warning(
-                "Ollama connection lost mid-request at %s — falling back to "
-                "rule-based generation",
-                self.base_url,
+                f"Ollama connection lost mid-request at {self.base_url} — falling back to rule-based generation"
             )
             # Invalidate cache so the next request re-checks
             self._available = False
             return None
         except Exception as e:
-            logger.warning("Ollama generation failed: %s", e)
+            logger.warning(f"Ollama generation failed: {e}")
             return None
 
     async def is_available(self) -> bool:

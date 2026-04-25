@@ -228,5 +228,5 @@ def _parse_llm_response(
 
         return recommendations if recommendations else None
     except (json.JSONDecodeError, KeyError, TypeError) as e:
-        logger.debug("Failed to parse LLM response: %s", e)
+        logger.debug(f"Failed to parse LLM response: {e}")
         return None

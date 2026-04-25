@@ -114,7 +114,7 @@ class LLMExtractionClient:
             self._available = False
             return None
         except Exception as e:
-            logger.warning("Ollama extraction generation failed: %s", e)
+            logger.warning(f"Ollama extraction generation failed: {e}")
             return None
 
     def is_available(self) -> bool:

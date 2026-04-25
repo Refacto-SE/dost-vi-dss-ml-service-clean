@@ -118,10 +118,7 @@ class EvaluationService:
             overall_score, overall_confidence = self.decision_service.predict(sections)
             status_label = self.meta_processor.determine_status_label(overall_score)
             logger.info(
-                "Decision model prediction: score=%.1f, confidence=%.1f, status=%s",
-                overall_score,
-                overall_confidence,
-                status_label,
+                f"Decision model prediction: score={overall_score:.1f}, confidence={overall_confidence:.1f}, status={status_label}"
             )
 
             # Step 7: Generate AI analysis summary

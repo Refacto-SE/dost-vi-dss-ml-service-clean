@@ -69,11 +69,11 @@ class PcaPipeline:
                 )
                 continue
 
-            logger.info("Fitting PCA for aspect '%s' …", aspect)
+            logger.info(f"Fitting PCA for aspect '{aspect}' …")
 
             # Parse embeddings → (N, 384) array
             matrix = self._parse_embedding_column(result[col])
-            logger.info("  Input shape:  %s", matrix.shape)
+            logger.info(f"  Input shape:  {matrix.shape}")
 
             # Fit & transform
             n_components = min(self.n_components, matrix.shape[0], matrix.shape[1])
@@ -89,15 +89,13 @@ class PcaPipeline:
             pca = PCA(n_components=n_components, random_state=42)
             reduced = pca.fit_transform(matrix)  # (N, n_components)
             logger.info(
-                "  Reduced shape: %s (explained variance: %.2f%%)",
-                reduced.shape,
-                pca.explained_variance_ratio_.sum() * 100,
+                f"  Reduced shape: {reduced.shape} (explained variance: {pca.explained_variance_ratio_.sum() * 100:.2f}%)"
             )
 
             # Save the fitted model
             model_path = self._model_path(aspect)
             self._save_pca(pca, model_path)
-            logger.info("  Saved PCA model → %s", model_path)
+            logger.info(f"  Saved PCA model → {model_path}")
 
             # Write reduced vectors back into the column as plain Python lists
             result[col] = [row.tolist() for row in reduced]
