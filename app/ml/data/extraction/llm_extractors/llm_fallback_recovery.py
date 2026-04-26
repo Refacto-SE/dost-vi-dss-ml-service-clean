@@ -71,10 +71,7 @@ class LLMFallbackRecovery:
             return dict(fields)
 
         logger.info(
-            "Attempting LLM fallback for '%s' (%d field(s)): %s",
-            filename,
-            len(missing),
-            list(missing.keys()),
+            f"Attempting LLM fallback for '{filename}' ({len(missing)} field(s)): {list(missing.keys())}"
         )
 
         recovered = self._extractor.extract_fields(missing, text)

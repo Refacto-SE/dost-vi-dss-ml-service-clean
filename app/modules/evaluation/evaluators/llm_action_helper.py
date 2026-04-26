@@ -120,16 +120,12 @@ async def generate_llm_recommendations(
             )
             if parsed:
                 logger.info(
-                    "LLM generated %d recommendations for %s",
-                    len(parsed),
-                    category,
+                    f"LLM generated {len(parsed)} recommendations for {category}"
                 )
                 return parsed
     except Exception as e:
         logger.warning(
-            "LLM recommendation generation failed for %s: %s — using fallback",
-            category,
-            e,
+            f"LLM recommendation generation failed for {category}: {e} — using fallback"
         )
 
     # LLM unavailable — fall back to rule-based recommendations

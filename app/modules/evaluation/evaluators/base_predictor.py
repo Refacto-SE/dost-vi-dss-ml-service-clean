@@ -105,10 +105,6 @@ class BasePredictor:
         success_score: float = ((predicted_class + 1) / n_classes) * 100
 
         logger.debug(
-            "%s prediction — class=%d, success=%.1f, confidence=%.1f",
-            self._aspect_label,
-            predicted_class,
-            success_score,
-            confidence_score,
+            f"{self._aspect_label} prediction — class={predicted_class}, success={success_score:.1f}, confidence={confidence_score:.1f}"
         )
         return success_score, confidence_score

@@ -52,8 +52,7 @@ class LLMExtractionClient:
         self._checked_at = time.monotonic()
         if not result:
             logger.warning(
-                "Ollama not reachable at %s — LLM extraction fallback will be skipped",
-                self.base_url,
+                f"Ollama not reachable at {self.base_url} — LLM extraction fallback will be skipped"
             )
         return result
 
@@ -108,8 +107,7 @@ class LLMExtractionClient:
                 return data.get("response", "").strip()
         except httpx.ConnectError:
             logger.warning(
-                "Ollama connection lost mid-request at %s — LLM extraction fallback skipped",
-                self.base_url,
+                f"Ollama connection lost mid-request at {self.base_url} — LLM extraction fallback skipped"
             )
             self._available = False
             return None

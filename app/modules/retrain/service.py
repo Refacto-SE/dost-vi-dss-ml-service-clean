@@ -219,10 +219,7 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
         combined = pd.concat([existing, new_df], ignore_index=True)
         combined.to_csv(csv_path, index=False)
         logger.info(
-            "Appended %d row(s) to %s (total: %d)",
-            len(rows),
-            csv_path,
-            len(combined),
+            f"Appended {len(rows)} row(s) to {csv_path} (total: {len(combined)})"
         )
     else:
         csv_path.parent.mkdir(parents=True, exist_ok=True)

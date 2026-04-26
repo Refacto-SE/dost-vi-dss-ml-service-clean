@@ -35,10 +35,7 @@ def _resolve_background_shape(
         resolved_shape = (n_rows, int(model_feature_dim))
         if resolved_shape != background_shape:
             logger.info(
-                "Adjusting SHAP background shape from %s to %s for %s",
-                background_shape,
-                resolved_shape,
-                type(model).__name__,
+                f"Adjusting SHAP background shape from {background_shape} to {resolved_shape} for {type(model).__name__}"
             )
         return resolved_shape
 
@@ -92,7 +89,7 @@ def get_explainer_for_model(model_path: Path, background_shape=(1, 384)):
             )
         except Exception as e:
             logger.warning(
-                "Could not initialise SHAP explainer from %s: %s", model_path, e
+                f"Could not initialise SHAP explainer from {model_path}: {e}"
             )
             _explainer_cache[model_path] = None
     return _explainer_cache[model_path]

@@ -78,10 +78,7 @@ class OrganizationalEvaluator(BaseEvaluator):
         recommendations = await self._generator.generate(data, success_label, tna_text)
 
         logger.info(
-            "Organizational evaluation completed: score=%.1f, label=%s, confidence=%.1f",
-            success_score,
-            success_label,
-            confidence_score,
+            f"Organizational evaluation completed: score={success_score:.1f}, label={success_label}, confidence={confidence_score:.1f}"
         )
 
         dto = SectionEvaluationDto(

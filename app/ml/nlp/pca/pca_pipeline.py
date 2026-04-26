@@ -64,9 +64,7 @@ class PcaPipeline:
         for aspect in aspects:
             col = f"{aspect}_bert_embeddings"
             if col not in result.columns:
-                logger.warning(
-                    "Column '%s' not found — skipping aspect '%s'", col, aspect
-                )
+                logger.warning(f"Column '{col}' not found — skipping aspect '{aspect}'")
                 continue
 
             logger.info(f"Fitting PCA for aspect '{aspect}' …")
@@ -79,11 +77,8 @@ class PcaPipeline:
             n_components = min(self.n_components, matrix.shape[0], matrix.shape[1])
             if n_components < self.n_components:
                 logger.warning(
-                    "  Requested %d components but only %d samples/features available; "
-                    "using %d.",
-                    self.n_components,
-                    n_components,
-                    n_components,
+                    f"  Requested {self.n_components} components but only {n_components} samples/features available; "
+                    f"using {n_components}."
                 )
 
             pca = PCA(n_components=n_components, random_state=42)
