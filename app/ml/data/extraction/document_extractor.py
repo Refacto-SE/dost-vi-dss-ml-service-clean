@@ -317,9 +317,11 @@ class DocumentExtractor:
         csv_dir.mkdir(parents=True, exist_ok=True)
         failed_csv = csv_dir / "failed_extraction.csv"
 
-        with open(failed_csv, "a") as f:
-            f.write(f"{self.filename} {errors}")
-            f.write("\n")
+        error_str = "; ".join(errors) if isinstance(errors, list) else str(errors)
+        df = pd.DataFrame([{"filename": self.filename, "errors": error_str}])
+        df.to_csv(
+            failed_csv, mode="a", header=not os.path.exists(failed_csv), index=False
+        )
 
     def __enter__(self):
         return self

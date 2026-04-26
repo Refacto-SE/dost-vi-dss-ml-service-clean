@@ -17,8 +17,8 @@ class SynthesisConfig:
     output_csv: Path = field(
         default_factory=lambda: settings.csv_dir / "labeled_cleaned_augmented.csv"
     )
-    num_degraded_rows: int = 40
-    num_llm_rows: int = 20
+    num_degraded_rows: int = 0
+    num_llm_rows: int = 40
 
     ollama_base_url: str = settings.ollama_base_url
     ollama_model: str = settings.ollama_model

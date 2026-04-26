@@ -18,7 +18,7 @@ class GridSearchConfig:
     logistic_regression_params: Dict[str, List[Any]] = field(
         default_factory=lambda: {
             "C": [0.01, 0.1, 1.0, 10.0],
-            "solver": ["lbfgs", "liblinear"],
+            "solver": ["lbfgs", "newton-cg", "saga"],
             "max_iter": [1000, 2000],
             "class_weight": ["balanced"],
         }

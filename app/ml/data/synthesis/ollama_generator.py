@@ -14,6 +14,7 @@ import pandas as pd
 from app.core.config import settings
 
 from .config import SynthesisConfig
+from .ollama_prompt import build_proposal_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -56,8 +57,8 @@ class OllamaGenerator:
                 "stream": False,
                 "format": "json",
                 "options": {
-                    "temperature": 0.45,
-                    "num_predict": 1200,
+                    "temperature": 0.55,
+                    "num_predict": 3000,
                 },
             }
 
@@ -88,41 +89,7 @@ class OllamaGenerator:
 
     def _build_prompt(self, reference_row: pd.Series) -> str:
         """Build structured prompt for weak proposal generation."""
-        style_hints = {
-            "sector": str(reference_row.get("sector", "Unknown")),
-            "profit_status": str(reference_row.get("profit_status", "profit")),
-            "organization_type": str(reference_row.get("organization_type", "single")),
-            "enterprise_type": str(reference_row.get("enterprise_type", "micro")),
-        }
-
-        output_schema = {
-            "status_of_refund": "Delayed Refund",
-            "profit_status": style_hints["profit_status"],
-            "organization_type": style_hints["organization_type"],
-            "enterprise_type": style_hints["enterprise_type"],
-            "sector": style_hints["sector"],
-            "years_operated": 1,
-            "total_workers": 2,
-            "ifund": 0,
-            "total_project_cost": 0,
-            "proponent_equity": 0,
-            "marketing_aspect": "brief and vague market description with missing numbers",
-            "technological_aspect": "incomplete and unclear process details",
-            "financial_aspect": "missing cost assumptions and weak financial narrative",
-            "management_aspect": "generic staffing plan with missing responsibilities",
-            "socio_economic_aspect": "minimal social impact claims without evidence",
-            "environmental_aspect": "very short or missing waste/environment details",
-        }
-
-        return (
-            "Generate ONE weak/empty project proposal row as strict JSON. "
-            "The row should be realistic but LOW to MEDIUM viability: use vague claims, "
-            "missing data sections, generic filler, and short/incomplete statements. "
-            "Do NOT produce high-quality narratives. "
-            f"Keep domain style similar to this reference: {json.dumps(style_hints)}. "
-            "Return only a JSON object with these keys and value types: "
-            f"{json.dumps(output_schema)}"
-        )
+        return build_proposal_prompt(reference_row)
 
     def _build_row_from_generated(
         self,

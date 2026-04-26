@@ -154,7 +154,10 @@ def test_ollama_generator_prompt_and_payload_with_mocked_http(
     assert "json" in prompt
     assert "weak" in prompt
     assert "vague" in prompt
+    assert "single long string" in prompt
+    assert "sub-section" in prompt
     assert "format" in post_payload and post_payload["format"] == "json"
+    assert post_payload["options"]["num_predict"] == 3000
 
 
 def test_data_synthesizer_end_to_end_with_mocked_ollama(
