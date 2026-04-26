@@ -7,15 +7,20 @@ Supports both simple training and grid search hyperparameter tuning.
 import json
 import logging
 import pickle
+import warnings
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 import numpy as np
+from lightgbm import LGBMClassifier
 from sklearn.ensemble import (
     AdaBoostClassifier,
     GradientBoostingClassifier,
     RandomForestClassifier,
 )
+from sklearn.naive_bayes import GaussianNB
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -25,8 +30,10 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GridSearchCV
 from sklearn.tree import DecisionTreeClassifier
+from xgboost import XGBClassifier
 
 from app.ml.training.config import GridSearchConfig, ModelConfig
+from app.utils.model_input_adapter import adapt_features_for_model
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +108,25 @@ class BaseModelTrainer:
             "AdaBoost": AdaBoostClassifier(
                 n_estimators=100, random_state=self.config.random_state
             ),
+            "XGBoost": XGBClassifier(
+                random_state=self.config.random_state,
+                n_estimators=100,
+                eval_metric="mlogloss",
+            ),
+            "LightGBM": LGBMClassifier(
+                random_state=self.config.random_state,
+                n_estimators=100,
+                class_weight="balanced",
+                verbose=-1,
+            ),
+            "SVM": SVC(
+                probability=True,
+                class_weight="balanced",
+                decision_function_shape="ovr",
+                random_state=self.config.random_state,
+            ),
+            "KNN": KNeighborsClassifier(),
+            "NaiveBayes": GaussianNB(),
         }
 
     def train_single_model(
@@ -135,43 +161,64 @@ class BaseModelTrainer:
         """
         logger.info(f"  Training {model_name}...")
 
-        # Perform grid search if enabled
-        if self.use_grid_search:
-            param_grid = self.grid_search_config.get_params_for_model(model_name)
+        # Normalize to NumPy arrays so training/grid-search doesn't fit with
+        # DataFrame feature names and later predict with unnamed arrays.
+        X_train = np.asarray(X_train)
+        y_train = np.asarray(y_train)
+        X_test = np.asarray(X_test)
+        y_test = np.asarray(y_test)
 
-            if param_grid:
-                logger.info(
-                    f"    Performing grid search with {len(param_grid)} hyperparameters..."
-                )
+        with warnings.catch_warnings():
+            # LightGBM auto-assigns feature names when fitted on a numpy array,
+            # causing Scikit-learn inner routines to throw UserWarnings.
+            warnings.filterwarnings(
+                "ignore",
+                message="X does not have valid feature names",
+                category=UserWarning,
+            )
 
-                grid_search = GridSearchCV(
-                    estimator=model,
-                    param_grid=param_grid,
-                    cv=self.config.cv_folds,
-                    scoring=self.config.scoring,
-                    n_jobs=self.config.n_jobs,
-                    verbose=0,
-                    return_train_score=True,
-                )
+            # Perform grid search if enabled
+            if self.use_grid_search:
+                param_grid = self.grid_search_config.get_params_for_model(model_name)
 
-                grid_search.fit(X_train, y_train)
-                model = grid_search.best_estimator_
-                best_params = grid_search.best_params_
+                if param_grid:
+                    logger.info(
+                        f"    Performing grid search with {len(param_grid)} hyperparameters..."
+                    )
 
-                logger.info(f"    Best params: {best_params}")
-                logger.info(f"    Best CV score: {grid_search.best_score_:.4f}")
+                    grid_search = GridSearchCV(
+                        estimator=model,
+                        param_grid=param_grid,
+                        cv=self.config.cv_folds,
+                        scoring=self.config.scoring,
+                        n_jobs=self.config.n_jobs,
+                        verbose=0,
+                        return_train_score=True,
+                    )
+
+                    grid_search.fit(X_train, y_train)
+                    model = grid_search.best_estimator_
+                    best_params = grid_search.best_params_
+
+                    logger.info(f"    Best params: {best_params}")
+                    logger.info(f"    Best CV score: {grid_search.best_score_:.4f}")
+                else:
+                    # No grid search params defined, train normally
+                    model.fit(X_train, y_train)
+                    best_params = None
             else:
-                # No grid search params defined, train normally
+                # Simple training without grid search
                 model.fit(X_train, y_train)
                 best_params = None
-        else:
-            # Simple training without grid search
-            model.fit(X_train, y_train)
-            best_params = None
 
-        # Make predictions
-        y_pred = model.predict(X_test)
-        y_pred_proba = model.predict_proba(X_test)
+            # Make predictions
+            prediction_input = adapt_features_for_model(model, X_test)
+            y_pred = model.predict(prediction_input)
+            y_pred_proba = (
+                model.predict_proba(prediction_input)
+                if hasattr(model, "predict_proba")
+                else None
+            )
 
         # Calculate metrics
         metrics = self._calculate_metrics(model_name, y_test, y_pred, y_pred_proba)
@@ -197,7 +244,7 @@ class BaseModelTrainer:
         model_name: str,
         y_test: np.ndarray,
         y_pred: np.ndarray,
-        y_pred_proba: np.ndarray,
+        y_pred_proba: Optional[np.ndarray],
     ) -> Dict[str, Any]:
         """
         Calculate comprehensive evaluation metrics.
@@ -206,7 +253,7 @@ class BaseModelTrainer:
             model_name: Name of the model
             y_test: True labels
             y_pred: Predicted labels
-            y_pred_proba: Predicted probabilities
+            y_pred_proba: Predicted probabilities (if available)
 
         Returns:
             Dictionary of metrics
@@ -217,9 +264,12 @@ class BaseModelTrainer:
 
         # ROC-AUC (for multi-class, use ovr strategy)
         try:
-            roc_auc = roc_auc_score(
-                y_test, y_pred_proba, multi_class="ovr", average="weighted"
-            )
+            if y_pred_proba is not None:
+                roc_auc = roc_auc_score(
+                    y_test, y_pred_proba, multi_class="ovr", average="weighted"
+                )
+            else:
+                roc_auc = None
         except Exception:
             roc_auc = None
 
@@ -382,7 +432,8 @@ class BaseModelTrainer:
         if self.best_model is None:
             raise ValueError("No model trained yet. Call train_all_models() first.")
 
-        return self.best_model.predict_proba(X)
+        model_input = adapt_features_for_model(self.best_model, X)
+        return self.best_model.predict_proba(model_input)
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         """
@@ -397,4 +448,5 @@ class BaseModelTrainer:
         if self.best_model is None:
             raise ValueError("No model trained yet. Call train_all_models() first.")
 
-        return self.best_model.predict(X)
+        model_input = adapt_features_for_model(self.best_model, X)
+        return self.best_model.predict(model_input)

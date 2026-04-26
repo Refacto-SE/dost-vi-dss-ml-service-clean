@@ -18,6 +18,8 @@ from typing import Any, Tuple
 
 import numpy as np
 
+from app.utils.model_input_adapter import adapt_features_for_model
+
 logger = logging.getLogger(__name__)
 
 # Per-path model cache so multiple instances sharing the same path reuse one object.
@@ -94,8 +96,9 @@ class BasePredictor:
         """
         model = self.load_model()
         vec = feature_vector.reshape(1, -1)
+        model_input = adapt_features_for_model(model, vec)
 
-        proba: np.ndarray = model.predict_proba(vec)[0]
+        proba: np.ndarray = model.predict_proba(model_input)[0]
         predicted_class: int = int(np.argmax(proba))
         confidence_score: float = float(proba[predicted_class]) * 100
 

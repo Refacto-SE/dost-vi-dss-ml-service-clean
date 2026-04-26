@@ -11,6 +11,7 @@ import numpy as np
 
 from app.modules.evaluation.constants import get_aspect_model_metadata
 from app.modules.evaluation.dto import SectionEvaluationDto
+from app.utils.model_input_adapter import adapt_features_for_model
 from app.modules.evaluation.evaluators import (
     FinancialEvaluator,
     OrganizationalEvaluator,
@@ -122,7 +123,8 @@ class SectionProcessor:
             )
             model = self._marketing_predictor.load_model()
             vec = feature_vector.reshape(1, -1)
-            proba: np.ndarray = model.predict_proba(vec)[0]
+            model_input = adapt_features_for_model(model, vec)
+            proba: np.ndarray = model.predict_proba(model_input)[0]
             return proba
         except Exception as e:
             logger.warning(f"Marketing probability extraction failed: {e}")

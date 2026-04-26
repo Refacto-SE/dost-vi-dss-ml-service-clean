@@ -1,5 +1,5 @@
 {
-  "best_f1_weighted": 0.6476190476190476,
-  "best_model": "GradientBoosting",
+  "best_f1_weighted": 0.678104821802935,
+  "best_model": "LightGBM",
   "train_samples": 224
 }
