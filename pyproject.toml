@@ -57,6 +57,7 @@ nlp-pca = "app.ml.nlp.pca.main:main"
 features = "app.ml.features.main:main"
 train = "app.ml.training.main:main"
 labeling = "app.ml.data.labeling.main:main"
+data-synthetize = "app.ml.data.synthesis.main:main"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

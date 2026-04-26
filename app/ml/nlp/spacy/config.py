@@ -11,7 +11,12 @@ from app.core.config import settings
 
 # Paths
 CSV_DIR = settings.csv_dir
-INPUT_CSV_PATH = CSV_DIR / "labeled_cleaned.csv"
+AUGMENTED_INPUT_CSV_PATH = CSV_DIR / "labeled_cleaned_augmented.csv"
+INPUT_CSV_PATH = (
+    AUGMENTED_INPUT_CSV_PATH
+    if AUGMENTED_INPUT_CSV_PATH.exists()
+    else CSV_DIR / "labeled_cleaned.csv"
+)
 OUTPUT_CSV_PATH = CSV_DIR / "processed_nlp_data.csv"
 
 # spaCy Model
