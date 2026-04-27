@@ -98,7 +98,7 @@ class SectionIds:
     MANAGEMENT = "550e8400-e29b-41d4-a716-446655440004"
     SOCIO_ECONOMIC = "550e8400-e29b-41d4-a716-446655440005"
     ENVIRONMENTAL = "550e8400-e29b-41d4-a716-446655440006"
-    ORGANIZATIONAL = "550e8400-e29b-41d4-a716-446655440007"  # reserved — not scored yet
+    ORGANIZATIONAL = "550e8400-e29b-41d4-a716-446655440007"
 
 
 # ── Score Thresholds ─────────────────────────────────────────────────────────

@@ -115,10 +115,12 @@ class EvaluationService:
             )
 
             # Step 6: Use weighted average for meta-evaluation
-            overall_score, overall_confidence = self.decision_service.predict(sections)
+            overall_score, overall_confidence = self.decision_service.calculate(
+                sections
+            )
             status_label = self.meta_processor.determine_status_label(overall_score)
             logger.info(
-                f"Decision model prediction: score={overall_score:.1f}, confidence={overall_confidence:.1f}, status={status_label}"
+                f"Decision model calculation: score={overall_score:.1f}, confidence={overall_confidence:.1f}, status={status_label}"
             )
 
             # Step 7: Generate AI analysis summary

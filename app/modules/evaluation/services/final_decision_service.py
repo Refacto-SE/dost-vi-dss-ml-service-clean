@@ -22,7 +22,7 @@ class DecisionService:
     Weights are sourced from SECTION_DEFS in constants.py.
     """
 
-    def predict(
+    def calculate(
         self,
         sections: List[SectionEvaluationDto],
     ) -> Tuple[float, float]:
@@ -40,7 +40,7 @@ class DecisionService:
         """
         if not sections:
             logger.warning(
-                "DecisionService.predict called with no sections; returning 0, 0"
+                "DecisionService.calculate called with no sections; returning 0, 0"
             )
             return 0.0, 0.0
 

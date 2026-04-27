@@ -8,11 +8,10 @@ into the caller's field dict.
 import logging
 from typing import Any
 
-from app.core.config import Settings
+from app.core.config import settings
 from .llm_field_extractor import LLMFieldExtractor
 
 logger = logging.getLogger(__name__)
-settings = Settings()
 
 
 class LLMFallbackRecovery:
