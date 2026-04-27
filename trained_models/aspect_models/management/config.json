@@ -1,6 +1,6 @@
 {
   "aspect": "management",
   "model_type": "aspect_classifier",
-  "classifier": "AdaBoost",
+  "classifier": "KNN",
   "random_state": 42
 }

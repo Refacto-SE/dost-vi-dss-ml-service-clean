@@ -16,10 +16,10 @@ router = APIRouter()
     "/accuracy",
     response_model=AccuracyResponse,
     summary="Get Current Model Accuracy",
-    description="Returns best weighted F1 score from final decision model metrics metadata",
+    description="Returns average best weighted F1 score across all base models (aspect and organizational)",
     dependencies=[Depends(verify_auth_key)],
 )
 async def get_accuracy() -> AccuracyResponse:
-    """Get the current deployed final decision model accuracy metadata."""
+    """Get the average accuracy of the currently deployed base models."""
     result = accuracy_service.get_accuracy()
     return AccuracyResponse(**result)

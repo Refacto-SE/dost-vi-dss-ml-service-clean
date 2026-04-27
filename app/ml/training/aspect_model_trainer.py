@@ -12,6 +12,7 @@ import numpy as np
 
 from app.ml.training.base_model_trainer import BaseModelTrainer
 from app.ml.training.config import AspectConfig, ModelConfig
+from app.utils.model_input_adapter import adapt_features_for_model
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,12 @@ class AspectModelTrainer:
         Returns:
             Probability predictions for each class
         """
-        return self.base_trainer.predict_proba(X)
+        model_input = (
+            adapt_features_for_model(self.base_trainer.best_model, X)
+            if self.base_trainer.best_model is not None
+            else X
+        )
+        return self.base_trainer.predict_proba(model_input)
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         """Get class predictions from the best model.
@@ -129,4 +135,9 @@ class AspectModelTrainer:
         Returns:
             Predicted class labels
         """
-        return self.base_trainer.predict(X)
+        model_input = (
+            adapt_features_for_model(self.base_trainer.best_model, X)
+            if self.base_trainer.best_model is not None
+            else X
+        )
+        return self.base_trainer.predict(model_input)

@@ -94,7 +94,7 @@ def _get_org_builder() -> OrganizationalFeatureBuilder:
             )
 
         _org_builder = loaded
-        logger.info("Loaded organizational feature builder from %s", ORG_BUILDER_PATH)
+        logger.info(f"Loaded organizational feature builder from {ORG_BUILDER_PATH}")
 
     return _org_builder
 
@@ -121,7 +121,7 @@ def _get_pca_models() -> dict[str, Any]:
             models[aspect] = model
 
         _pca_models = models
-        logger.info("Loaded PCA models for %d aspect(s)", len(_pca_models))
+        logger.info(f"Loaded PCA models for {len(_pca_models)} aspect(s)")
 
     return _pca_models
 
@@ -219,15 +219,12 @@ def append_to_csv(records: List[TrainRecord], csv_path: Path = TRAIN_CSV_PATH) -
         combined = pd.concat([existing, new_df], ignore_index=True)
         combined.to_csv(csv_path, index=False)
         logger.info(
-            "Appended %d row(s) to %s (total: %d)",
-            len(rows),
-            csv_path,
-            len(combined),
+            f"Appended {len(rows)} row(s) to {csv_path} (total: {len(combined)})"
         )
     else:
         csv_path.parent.mkdir(parents=True, exist_ok=True)
         new_df.to_csv(csv_path, index=False)
-        logger.info("Created %s with %d row(s)", csv_path, len(rows))
+        logger.info(f"Created {csv_path} with {len(rows)} row(s)")
 
     return len(rows)
 
@@ -254,7 +251,7 @@ async def trigger_training(
     Returns:
         Tuple of (return_code, champion_challenger_result, error_message)
     """
-    logger.info("Launching in-process training from %s", project_root)
+    logger.info(f"Launching in-process training from {project_root}")
     loop = asyncio.get_running_loop()
 
     try:

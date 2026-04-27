@@ -21,7 +21,6 @@ titlecase = "^2.4.1"
 tesseract = "^0.1.3"
 typer = ">=0.9.0"
 
-
 [tool.poetry.group.ml.dependencies]
 openpyxl = "^3.1.0"
 pandas = "2.3.3"
@@ -35,6 +34,8 @@ spacy = "^3.8.11"
 semantic-text-splitter = "^0.29.0"
 shap = "^0.50.0"
 en-core-web-sm = {url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"}
+xgboost = "^3.2.0"
+lightgbm = "^4.6.0"
 
 [tool.poetry.group.test.dependencies]
 openpyxl = "^3.1.0"
@@ -57,6 +58,7 @@ nlp-pca = "app.ml.nlp.pca.main:main"
 features = "app.ml.features.main:main"
 train = "app.ml.training.main:main"
 labeling = "app.ml.data.labeling.main:main"
+data-synthetize = "app.ml.data.synthesis.main:main"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

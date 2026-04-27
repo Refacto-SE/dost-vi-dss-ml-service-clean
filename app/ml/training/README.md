@@ -4,9 +4,9 @@ This directory contains the complete training pipeline for the hierarchical mach
 
 ## 📋 Overview
 
-The system uses a **two-stage hierarchical architecture**:
+The system trains **base models only** (aspect models + organizational model). Overall project scoring at inference time is performed via a **weighted average** of section scores — no meta-model is required.
 
-### Stage 1: Base Models
+### Base Models
 
 - **6 Aspect Models** - Each trained on BERT embeddings from one aspect:
   - Marketing
@@ -26,9 +26,8 @@ The system uses a **two-stage hierarchical architecture**:
   - Total project cost
   - Proponent equity
 
-### Stage 2: Meta-Model
-
-- **Final Decision Model** - Aggregates probability predictions from all 6 base models
+At **inference time**, the overall project score is the weighted average of all section scores,
+using weights defined in `SECTION_DEFS` (see `evaluation/constants.py`).
 
 ## 🏗️ Architecture
 
@@ -82,7 +81,8 @@ training/
 ├── data_loader.py                        # Data loading and preprocessing
 ├── aspect_model_trainer.py               # Aspect-specific model training
 ├── organizational_model_trainer.py       # Organizational model training
-└── final_decision_model_trainer.py       # Meta-model training
+├── champion_store.py                     # Champion-challenger logic
+└── config/                               # Training configuration
 ```
 
 ## 🚀 Usage
@@ -99,9 +99,7 @@ This will:
 1. Load and preprocess data
 2. Train all 6 aspect models
 3. Train the organizational model
-4. Generate meta-features (probability predictions)
-5. Train the final decision model
-6. Save all models and metrics
+4. Apply champion-challenger gate and save winning models
 
 ### Output Structure
 
@@ -121,15 +119,10 @@ trained_models/
 │   ├── technological/
 │   ├── financial/
 │   ├── management/
-│   └── socio_economic/
+│   ├── socio_economic/
+│   └── environmental/
 │
-├── organizational_model/
-│   ├── model.pkl
-│   ├── config.json
-│   ├── metrics.json
-│   └── feature_schema.json
-│
-└── final_decision_model/
+└── organizational_model/
     ├── model.pkl
     ├── config.json
     ├── metrics.json
@@ -233,22 +226,22 @@ After training, the inference pipeline works as follows:
    - Generate BERT embeddings for each aspect
    - Extract organizational features
 
-2. **Stage 1 predictions**:
-   - Pass each aspect embedding to its respective model → get probabilities
-   - Pass organizational features to organizational model → get probabilities
+2. **Base model predictions**:
+   - Pass each aspect embedding to its respective model → get success score
+   - Pass organizational features to organizational model → get success score
 
-3. **Stage 2 prediction**:
-   - Concatenate all 6 probability vectors
-   - Pass to final decision model → get final prediction
+3. **Weighted average**:
+   - Compute `overall_score = Σ(score × weight) / Σweight` using `SECTION_DEFS` weights
+   - Overall confidence = weighted average of confidence scores
 
 4. **Output**:
-   - Predicted refund-performance class
+   - Overall success rate
    - Confidence score
-   - Per-aspect contribution (from probabilities)
+   - Per-section breakdown
 
 ## ⚙️ Configuration
 
-Key parameters can be modified in `main.py`:
+Key parameters can be modified in the config files under `config/`:
 
 ```python
 DATA_PATH = "path/to/processed_nlp_data.csv"
@@ -261,13 +254,12 @@ For model-specific hyperparameters, edit the respective trainer files:
 
 - `aspect_model_trainer.py`
 - `organizational_model_trainer.py`
-- `final_decision_model_trainer.py`
 
 ## 🚨 Important Notes
 
 1. **No data leakage** - Train-test splits are created once and used consistently across all models
 2. **Independent embeddings** - Each aspect model uses only its own embeddings
-3. **Meta-learning** - Final model only uses probability predictions, not raw features
+3. **Weighted scoring** - The overall project score is computed at inference time as a weighted average using `SECTION_DEFS` weights
 4. **Reproducibility** - All random operations use fixed seeds
 5. **Class imbalance** - Models use `class_weight="balanced"` to handle imbalanced classes
 

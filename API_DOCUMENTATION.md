@@ -36,6 +36,31 @@ Check if service is running.
 
 ---
 
+### Accuracy
+
+**GET /api/v1/accuracy**
+
+Returns the average weighted F1 score across all deployed base models.
+
+**Headers:**
+
+```
+Authorization: Bearer your key
+```
+
+**Response:**
+
+```json
+{
+  "accuracy": 0.798234
+}
+```
+
+> The `accuracy` field is the arithmetic mean of the `best_f1_weighted` metric from each
+> base model's `metrics.json` (5 aspect models + 1 organizational model).
+
+---
+
 ### Evaluation
 
 **POST /api/v1/evaluate**
@@ -194,51 +219,6 @@ Content-Type: application/json
   "message": "Training completed successfully.",
   "stdout": "...",
   "stderr": null
-}
-```
-
----
-
-### Feedback
-
-**POST /api/v1/feedback**
-
-Submit feedback on an evaluation.
-
-**Headers:**
-
-```
-Authorization: Bearer your key
-Content-Type: application/json
-```
-
-**Request:**
-
-```json
-{
-  "project_id": "PROJ-2026-001",
-  "user_id": "user-123",
-  "rating": 4,
-  "comments": "Very helpful evaluation",
-  "evaluation_helpful": true,
-  "agree_with_evaluation": true,
-  "lacking_sections": [
-    {
-      "section_name": "Financial Viability",
-      "priority": "HIGH"
-    }
-  ]
-}
-```
-
-**Response:**
-
-```json
-{
-  "feedback_id": "fb-12345-67890",
-  "project_id": "PROJ-2026-001",
-  "submitted_at": "2026-02-04T12:00:00",
-  "status": "received"
 }
 ```
 

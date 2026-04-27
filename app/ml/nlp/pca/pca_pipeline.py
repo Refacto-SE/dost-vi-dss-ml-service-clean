@@ -64,40 +64,33 @@ class PcaPipeline:
         for aspect in aspects:
             col = f"{aspect}_bert_embeddings"
             if col not in result.columns:
-                logger.warning(
-                    "Column '%s' not found — skipping aspect '%s'", col, aspect
-                )
+                logger.warning(f"Column '{col}' not found — skipping aspect '{aspect}'")
                 continue
 
-            logger.info("Fitting PCA for aspect '%s' …", aspect)
+            logger.info(f"Fitting PCA for aspect '{aspect}' …")
 
             # Parse embeddings → (N, 384) array
             matrix = self._parse_embedding_column(result[col])
-            logger.info("  Input shape:  %s", matrix.shape)
+            logger.info(f"  Input shape:  {matrix.shape}")
 
             # Fit & transform
             n_components = min(self.n_components, matrix.shape[0], matrix.shape[1])
             if n_components < self.n_components:
                 logger.warning(
-                    "  Requested %d components but only %d samples/features available; "
-                    "using %d.",
-                    self.n_components,
-                    n_components,
-                    n_components,
+                    f"  Requested {self.n_components} components but only {n_components} samples/features available; "
+                    f"using {n_components}."
                 )
 
             pca = PCA(n_components=n_components, random_state=42)
             reduced = pca.fit_transform(matrix)  # (N, n_components)
             logger.info(
-                "  Reduced shape: %s (explained variance: %.2f%%)",
-                reduced.shape,
-                pca.explained_variance_ratio_.sum() * 100,
+                f"  Reduced shape: {reduced.shape} (explained variance: {pca.explained_variance_ratio_.sum() * 100:.2f}%)"
             )
 
             # Save the fitted model
             model_path = self._model_path(aspect)
             self._save_pca(pca, model_path)
-            logger.info("  Saved PCA model → %s", model_path)
+            logger.info(f"  Saved PCA model → {model_path}")
 
             # Write reduced vectors back into the column as plain Python lists
             result[col] = [row.tolist() for row in reduced]

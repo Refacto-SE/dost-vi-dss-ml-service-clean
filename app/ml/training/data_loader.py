@@ -117,9 +117,7 @@ class DataLoader:
             )
             if missing_rate > 0:
                 logger.info(
-                    "Retaining %d row(s) with missing %s for aspect-first label derivation",
-                    missing_rate,
-                    rate_col,
+                    f"Retaining {missing_rate} row(s) with missing {rate_col} for aspect-first label derivation"
                 )
 
         logger.info(f"Dataset shape after cleaning: {self.df.shape}")
@@ -249,9 +247,7 @@ class DataLoader:
         dropped_count = len(self.df) - len(derived_labels)
         if dropped_count > 0:
             logger.warning(
-                "Dropped %d row(s) with no usable label source (missing per-aspect targets and %s)",
-                dropped_count,
-                col,
+                f"Dropped {dropped_count} row(s) with no usable label source (missing per-aspect targets and {col})"
             )
 
         self.df = self.df.loc[pd.Series(valid_mask, index=self.df.index)].reset_index(
@@ -271,9 +267,7 @@ class DataLoader:
             f"High >= {self.target_config.rate_of_refund_medium_threshold}%"
         )
         logger.info(
-            "  Label source usage: per-aspect=%d, rate_of_refund=%d",
-            sourced_from_aspects,
-            sourced_from_rate,
+            f"  Label source usage: per-aspect={sourced_from_aspects}, rate_of_refund={sourced_from_rate}"
         )
         if self.labels is not None and self.label_classes is not None:
             log_class_distribution(self.labels, self.label_classes)
@@ -327,11 +321,7 @@ class DataLoader:
                     y_train = self.labels[train_idx]
                     y_test = self.labels[test_idx]
                     logger.warning(
-                        "  %s: target column '%s' has %d invalid/missing labels — "
-                        "falling back to global labels",
-                        aspect,
-                        target_col,
-                        invalid_count,
+                        f"  {aspect}: target column '{target_col}' has {invalid_count} invalid/missing labels — falling back to global labels"
                     )
             else:
                 # Fall back to global labels if column not present

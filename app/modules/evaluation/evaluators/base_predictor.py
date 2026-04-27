@@ -18,6 +18,8 @@ from typing import Any, Tuple
 
 import numpy as np
 
+from app.utils.model_input_adapter import adapt_features_for_model
+
 logger = logging.getLogger(__name__)
 
 # Per-path model cache so multiple instances sharing the same path reuse one object.
@@ -38,7 +40,7 @@ def load_model(model_path: Path, label: str) -> Any:
     if model_path not in _model_cache:
         with open(model_path, "rb") as f:
             _model_cache[model_path] = pickle.load(f)
-        logger.info("%s model loaded from %s", label, model_path)
+        logger.info(f"{label} model loaded from {model_path}")
     return _model_cache[model_path]
 
 
@@ -94,8 +96,9 @@ class BasePredictor:
         """
         model = self.load_model()
         vec = feature_vector.reshape(1, -1)
+        model_input = adapt_features_for_model(model, vec)
 
-        proba: np.ndarray = model.predict_proba(vec)[0]
+        proba: np.ndarray = model.predict_proba(model_input)[0]
         predicted_class: int = int(np.argmax(proba))
         confidence_score: float = float(proba[predicted_class]) * 100
 
@@ -105,10 +108,6 @@ class BasePredictor:
         success_score: float = ((predicted_class + 1) / n_classes) * 100
 
         logger.debug(
-            "%s prediction — class=%d, success=%.1f, confidence=%.1f",
-            self._aspect_label,
-            predicted_class,
-            success_score,
-            confidence_score,
+            f"{self._aspect_label} prediction — class={predicted_class}, success={success_score:.1f}, confidence={confidence_score:.1f}"
         )
         return success_score, confidence_score
