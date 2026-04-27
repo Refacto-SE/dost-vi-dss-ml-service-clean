@@ -15,7 +15,7 @@ from . import (
     MarketingShapExplainer,
     MarketingActionItemGenerator,
 )
-from app.modules.evaluation.constants import get_aspect_model_metadata
+from app.modules.evaluation.constants import get_aspect_model_metadata, SectionIds
 from app.modules.evaluation.dto import ModelMetadataDto, SectionEvaluationDto
 from app.ml.training.config.target_config import TargetConfig
 
@@ -26,7 +26,7 @@ class MarketingEvaluator(BaseEvaluator):
     """Evaluate marketing strategy section"""
 
     def __init__(self):
-        # super().__init__(SectionIds.MARKETING, "Market Potential")
+        super().__init__(SectionIds.MARKETING, "Market Potential")
         self._predictor = MarketingPredictor()
         self._explainer = MarketingShapExplainer()
         self._generator = MarketingActionItemGenerator()
@@ -73,10 +73,7 @@ class MarketingEvaluator(BaseEvaluator):
         recommendations = await self._generator.generate(data, success_label, tna_text)
 
         logger.info(
-            "Marketing evaluation completed: score=%.1f, label=%s, confidence=%.1f",
-            success_score,
-            success_label,
-            confidence_score,
+            f"Marketing evaluation completed: score={success_score:.1f}, label={success_label}, confidence={confidence_score:.1f}"
         )
 
         dto = SectionEvaluationDto(
@@ -87,9 +84,9 @@ class MarketingEvaluator(BaseEvaluator):
             explanation=explanation,
             recommendations=recommendations,
             model_version=ModelMetadataDto(
-                model_name="marketing-aspect-classifier",
-                version_tag="v1.0.0",
-                storage_path="trained_models/aspect_models/marketing/model.pkl",
+                model_name=self._model_meta.model_name,
+                version_tag=self._model_meta.version_tag,
+                storage_path=self._model_meta.storage_path,
             ),
         )
         dto._success_score = success_score

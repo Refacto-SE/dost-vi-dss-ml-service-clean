@@ -45,6 +45,12 @@ SECTION_DEFS: Tuple[SectionDef, ...] = (
     ),
     SectionDef(
         section_id="550e8400-e29b-41d4-a716-446655440003",
+        section_name="Market Potential",
+        model_key="marketing",
+        weight=1.0,
+    ),
+    SectionDef(
+        section_id="550e8400-e29b-41d4-a716-446655440007",
         section_name="Organizational Readiness",
         model_key="organizational",
         weight=1.0,
@@ -88,11 +94,11 @@ class SectionIds:
 
     TECHNICAL = "550e8400-e29b-41d4-a716-446655440001"
     FINANCIAL = "550e8400-e29b-41d4-a716-446655440002"
-    ORGANIZATIONAL = "550e8400-e29b-41d4-a716-446655440003"
+    MARKETING = "550e8400-e29b-41d4-a716-446655440003"
     MANAGEMENT = "550e8400-e29b-41d4-a716-446655440004"
     SOCIO_ECONOMIC = "550e8400-e29b-41d4-a716-446655440005"
     ENVIRONMENTAL = "550e8400-e29b-41d4-a716-446655440006"
-    MARKETING = "550e8400-e29b-41d4-a716-446655440007"  # reserved — not scored yet
+    ORGANIZATIONAL = "550e8400-e29b-41d4-a716-446655440007"
 
 
 # ── Score Thresholds ─────────────────────────────────────────────────────────
@@ -100,7 +106,7 @@ class SectionIds:
 
 @dataclass(frozen=True)
 class ScoreThresholds:
-    """Centralised thresholds used for status labels, summaries, and proba mapping."""
+    """Centralised thresholds used for status labels and summaries."""
 
     # Status-label boundaries (from meta_processor.determine_status_label)
     # Maps to frontend: Likely Successful / Moderate Risk / At Risk / Needs Revision
@@ -119,30 +125,11 @@ class ScoreThresholds:
     low_performer: float = 65.0
     low_scoring_section: float = 60.0
 
-    # Score-to-proba mapping (final_decision_service)
-    proba_high: float = 75.0
-    proba_mid: float = 50.0
-
     # LLM skip threshold
     llm_skip: str = "None"  # temp: for demo
 
 
 SCORE_THRESHOLDS = ScoreThresholds()
-
-
-# ── Score-to-Probability Mapping ─────────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class ProbaMapping:
-    """Probability vectors returned by ``_score_to_proba``."""
-
-    high: Tuple[float, ...] = (0.05, 0.15, 0.80)
-    mid: Tuple[float, ...] = (0.10, 0.70, 0.20)
-    low: Tuple[float, ...] = (0.75, 0.20, 0.05)
-
-
-PROBA_MAPPING = ProbaMapping()
 
 
 # ── Financial Validation Rules ───────────────────────────────────────────────
@@ -228,21 +215,21 @@ def load_model_metadata(
             with open(config_path) as f:
                 config = json.load(f)
         except Exception as exc:
-            logger.warning("Failed to read %s: %s", config_path, exc)
+            logger.warning(f"Failed to read {config_path}: {exc}")
 
     if metrics_path.exists():
         try:
             with open(metrics_path) as f:
                 metrics = json.load(f)
         except Exception as exc:
-            logger.warning("Failed to read %s: %s", metrics_path, exc)
+            logger.warning(f"Failed to read {metrics_path}: {exc}")
 
     if schema_path.exists():
         try:
             with open(schema_path) as f:
                 feature_schema = json.load(f)
         except Exception as exc:
-            logger.warning("Failed to read %s: %s", schema_path, exc)
+            logger.warning(f"Failed to read {schema_path}: {exc}")
 
     classifier = config.get("classifier") or metrics.get("best_model") or "unknown"
     best_f1 = metrics.get("best_f1_weighted")
@@ -265,11 +252,8 @@ def load_model_metadata(
     )
 
     _metadata_cache[cache_key] = meta
-    logger.debug("Loaded model metadata for %s: %s", model_dir, meta)
+    logger.debug(f"Loaded model metadata for {model_dir}: {meta}")
     return meta
-
-
-# Pre-built helpers that resolve paths relative to trained_models_dir.
 
 
 def get_aspect_model_metadata(aspect: str) -> ModelMetadata:
@@ -285,14 +269,6 @@ def get_organizational_model_metadata() -> ModelMetadata:
     return load_model_metadata(
         settings.trained_models_dir / "organizational_model",
         fallback_name="organizational-classifier",
-    )
-
-
-def get_final_decision_model_metadata() -> ModelMetadata:
-    """Load metadata for the final decision model."""
-    return load_model_metadata(
-        settings.trained_models_dir / "final_decision_model",
-        fallback_name="final-decision-classifier",
     )
 
 
@@ -366,8 +342,6 @@ __all__ = [
     # Thresholds & rules
     "ScoreThresholds",
     "SCORE_THRESHOLDS",
-    "ProbaMapping",
-    "PROBA_MAPPING",
     "FinancialRules",
     "FINANCIAL_RULES",
     "TextLengthThresholds",
@@ -377,7 +351,6 @@ __all__ = [
     "load_model_metadata",
     "get_aspect_model_metadata",
     "get_organizational_model_metadata",
-    "get_final_decision_model_metadata",
     # BERT dim
     "get_bert_embedding_dim",
     "set_bert_embedding_dim",

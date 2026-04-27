@@ -30,7 +30,7 @@ def _load_builder() -> OrganizationalFeatureBuilder:
     if _builder is None:
         with open(_BUILDER_PATH, "rb") as f:
             _builder = pickle.load(f)
-        logger.info("Organizational feature builder loaded from %s", _BUILDER_PATH)
+        logger.info(f"Organizational feature builder loaded from {_BUILDER_PATH}")
     if not isinstance(_builder, OrganizationalFeatureBuilder):
         raise TypeError(
             f"Expected OrganizationalFeatureBuilder, got {type(_builder).__name__}. "
@@ -72,9 +72,8 @@ class OrganizationalFeatureExtractor:
             feature_vector = transformed.to_numpy(dtype=np.float32)[0]
         except Exception as e:
             logger.warning(
-                "OrganizationalFeatureBuilder transform failed (%s), "
-                "attempting unscaled numeric fallback",
-                e,
+                f"OrganizationalFeatureBuilder transform failed ({e}), "
+                "attempting unscaled numeric fallback"
             )
             # df still contains raw string categorical columns, so a direct
             # df.to_numpy(dtype=np.float32) would raise.  Re-run only the
@@ -92,15 +91,13 @@ class OrganizationalFeatureExtractor:
                 n_features = len(_FEATURE_COLS)
                 feature_vector = np.zeros(n_features, dtype=np.float32)
                 logger.error(
-                    "Encoding fallback also failed (%s); "
-                    "substituting zero vector (dim=%d) for org_feature_vector",
-                    enc_err,
-                    n_features,
+                    f"Encoding fallback also failed ({enc_err}); "
+                    f"substituting zero vector (dim={n_features}) for org_feature_vector"
                 )
 
         extracted_details["org_feature_vector"] = feature_vector
 
         logger.info(
-            "Organizational feature vector created (dim=%d)", len(feature_vector)
+            f"Organizational feature vector created (dim={len(feature_vector)})"
         )
         return extracted_details

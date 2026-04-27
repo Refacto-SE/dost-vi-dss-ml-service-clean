@@ -10,5 +10,5 @@ class AccuracyResponse(BaseModel):
 
     accuracy: float = Field(
         ...,
-        description="Best weighted F1 score from final decision model metrics",
+        description="Average best weighted F1 score across all base models",
     )

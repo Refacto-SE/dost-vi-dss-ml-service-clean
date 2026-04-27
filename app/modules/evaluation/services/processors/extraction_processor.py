@@ -77,17 +77,14 @@ class ExtractionProcessor:
                         extracted = self._bert_extractor.enrich(extracted)
                     except Exception as e:
                         logger.warning(
-                            "BERT enrichment failed, evaluators will use zero vectors: %s",
-                            e,
+                            f"BERT enrichment failed, evaluators will use zero vectors: {e}"
                         )
 
                     # Enrich with organizational feature vector
                     try:
                         extracted = self._org_extractor.enrich(extracted)
                     except Exception as e:
-                        logger.warning(
-                            "Organizational feature enrichment failed: %s", e
-                        )
+                        logger.warning(f"Organizational feature enrichment failed: {e}")
 
                     return extracted
                 elif details and not details.is_valid:
@@ -190,14 +187,10 @@ class ExtractionProcessor:
         logger.info("Creating ProjectDto from extracted details")
 
         # Format budget
-        budget = extracted_details.get("total_project_cost")
+        budget = extracted_details.get("ifund")
         budget_str = "0"
         if budget is not None and budget > 0:
             budget_str = f"{budget}"
-
-        # Duration - default to 36 months
-        duration_str = "36"
-
         # Sector from enterprise type
         sector = extracted_details.get("sector") or "Unknown"
 
@@ -207,7 +200,6 @@ class ExtractionProcessor:
         return ProjectDto(
             project_title=title,
             budget=budget_str,
-            duration=duration_str,
             sector=sector,
         )
 

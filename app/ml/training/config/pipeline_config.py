@@ -10,7 +10,6 @@ from typing import Optional
 
 from app.core.config import settings
 from app.ml.training.config.aspect_config import AspectConfig
-from app.ml.training.config.final_decision_config import FinalDecisionConfig
 from app.ml.training.config.grid_search_config import GridSearchConfig
 from app.ml.training.config.model_config import ModelConfig
 from app.ml.training.config.organizational_config import OrganizationalConfig
@@ -63,14 +62,6 @@ class TrainingPipelineConfig:
             OrganizationalConfig instance
         """
         return OrganizationalConfig(use_grid_search=self.enable_grid_search)
-
-    def get_final_decision_config(self) -> FinalDecisionConfig:
-        """Create final decision configuration with global settings.
-
-        Returns:
-            FinalDecisionConfig instance
-        """
-        return FinalDecisionConfig(use_grid_search=self.enable_grid_search)
 
 
 __all__ = ["TrainingPipelineConfig"]

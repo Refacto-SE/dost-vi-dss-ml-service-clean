@@ -3,7 +3,8 @@ Grid search configuration.
 
 Defines hyperparameter search spaces for all model types used in training.
 Supports Logistic Regression, Random Forest, Extra Trees, Gradient Boosting,
-Histogram Gradient Boosting, Decision Tree, AdaBoost, and MLP classifiers.
+Histogram Gradient Boosting, Decision Tree, AdaBoost, MLP, XGBoost, LightGBM,
+SVM, KNN, Gaussian Naive Bayes, and Ridge classifiers.
 """
 
 from dataclasses import dataclass, field
@@ -18,7 +19,7 @@ class GridSearchConfig:
     logistic_regression_params: Dict[str, List[Any]] = field(
         default_factory=lambda: {
             "C": [0.01, 0.1, 1.0, 10.0],
-            "solver": ["lbfgs", "liblinear"],
+            "solver": ["lbfgs", "newton-cg", "saga"],
             "max_iter": [1000, 2000],
             "class_weight": ["balanced"],
         }
@@ -94,6 +95,54 @@ class GridSearchConfig:
         }
     )
 
+    xgboost_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "n_estimators": [100, 200],
+            "learning_rate": [0.05, 0.1],
+            "max_depth": [3, 5, 7],
+            "subsample": [0.8, 1.0],
+            "colsample_bytree": [0.8, 1.0],
+        }
+    )
+
+    lightgbm_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "n_estimators": [200, 300],
+            "learning_rate": [0.05, 0.1],
+            "num_leaves": [31, 63],
+            "subsample": [0.8, 1.0],
+            "colsample_bytree": [0.8, 1.0],
+            # drop max_depth — controlled by num_leaves anyway
+        }
+    )
+
+    # SVM hyperparameters
+    svm_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "C": [0.1, 1.0, 10.0, 100.0],
+            "kernel": ["rbf", "linear", "poly"],
+            "gamma": ["scale", "auto"],
+            "class_weight": ["balanced"],
+        }
+    )
+
+    # KNN hyperparameters
+    knn_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "n_neighbors": [3, 5, 7, 11, 15],
+            "weights": ["uniform", "distance"],
+            "metric": ["euclidean", "manhattan", "minkowski"],
+            "algorithm": ["auto"],
+        }
+    )
+
+    # Gaussian Naive Bayes hyperparameters
+    naive_bayes_params: Dict[str, List[Any]] = field(
+        default_factory=lambda: {
+            "var_smoothing": [1e-9, 1e-8, 1e-7, 1e-6],
+        }
+    )
+
     def get_params_for_model(self, model_name: str) -> Dict[str, List[Any]]:
         """
         Get grid search parameters for a specific model.
@@ -113,6 +162,11 @@ class GridSearchConfig:
             "DecisionTree": self.decision_tree_params,
             "AdaBoost": self.adaboost_params,
             "MLP": self.mlp_params,
+            "XGBoost": self.xgboost_params,
+            "LightGBM": self.lightgbm_params,
+            "SVM": self.svm_params,
+            "KNN": self.knn_params,
+            "NaiveBayes": self.naive_bayes_params,
         }
         return param_mapping.get(model_name, {})
 

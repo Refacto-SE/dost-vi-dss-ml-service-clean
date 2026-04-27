@@ -42,9 +42,9 @@ def unzip_csv(csv_path: Path) -> None:
                     f"CSV '{csv_name}' not found in archive {zip_path}"
                 )
             zf.extract(csv_name, path=csv_path.parent)
-        logger.info("Decompressed %s → %s", zip_path, csv_path)
+        logger.info(f"Decompressed {zip_path} → {csv_path}")
     except zipfile.BadZipFile as e:
-        logger.error("Corrupted zip archive at %s: %s", zip_path, e)
+        logger.error(f"Corrupted zip archive at {zip_path}: {e}")
         raise
 
 
@@ -69,7 +69,7 @@ def zip_csv(csv_path: Path) -> None:
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.write(csv_path, arcname=csv_path.name)
         csv_path.unlink()  # Remove the original CSV
-        logger.info("Compressed %s → %s (original removed)", csv_path, zip_path)
+        logger.info(f"Compressed {csv_path} → {zip_path} (original removed)")
     except Exception as e:
-        logger.error("Failed to compress %s: %s", csv_path, e)
+        logger.error(f"Failed to compress {csv_path}: {e}")
         raise

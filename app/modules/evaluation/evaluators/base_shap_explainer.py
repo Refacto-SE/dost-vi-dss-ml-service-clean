@@ -153,6 +153,6 @@ class BaseShapExplainer(ABC):
                     f"relative to the trained distribution."
                 )
             except Exception as e:
-                logger.warning("SHAP explanation failed, using fallback: %s", e)
+                logger.warning(f"SHAP explanation failed, using fallback: {e}")
 
         return self._fallback_reasoning(score)

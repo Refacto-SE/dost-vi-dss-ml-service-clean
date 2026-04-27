@@ -36,25 +36,25 @@ def main() -> None:
         logging.basicConfig(level=logging.INFO)
 
     logger.info("Starting PCA reduction pipeline")
-    logger.info("  Input  : %s", INPUT_CSV_PATH)
-    logger.info("  Output : %s", OUTPUT_CSV_PATH)
-    logger.info("  Aspects: %s", settings.EXPECTED_ASPECTS)
+    logger.info(f"  Input  : {INPUT_CSV_PATH}")
+    logger.info(f"  Output : {OUTPUT_CSV_PATH}")
+    logger.info(f"  Aspects: {settings.EXPECTED_ASPECTS}")
 
     try:
         df = load_csv(INPUT_CSV_PATH)
-        logger.info("Loaded %d rows from %s", len(df), INPUT_CSV_PATH)
+        logger.info(f"Loaded {len(df)} rows from {INPUT_CSV_PATH}")
 
         pipeline = PcaPipeline()
         df = pipeline.fit_transform(df, aspects=settings.EXPECTED_ASPECTS)
 
         save_csv(df, OUTPUT_CSV_PATH)
-        logger.info("PCA reduction complete — saved to %s", OUTPUT_CSV_PATH)
+        logger.info(f"PCA reduction complete — saved to {OUTPUT_CSV_PATH}")
 
     except FileNotFoundError as exc:
-        logger.error("Input file not found: %s", exc)
+        logger.error(f"Input file not found: {exc}")
         raise
     except Exception as exc:
-        logger.error("PCA pipeline failed: %s", exc, exc_info=True)
+        logger.error(f"PCA pipeline failed: {exc}", exc_info=True)
         raise
 
 

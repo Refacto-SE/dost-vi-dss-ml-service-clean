@@ -81,7 +81,7 @@ class RecommendationSummaryGenerator:
                     logger.info("LLM generated recommendation summary successfully")
                     return summary
         except Exception as e:
-            logger.warning("LLM recommendation summary generation failed: %s", e)
+            logger.warning(f"LLM recommendation summary generation failed: {e}")
 
         return None
 
