@@ -16,7 +16,6 @@ from . import (
     OrganizationalActionItemGenerator,
 )
 from app.modules.evaluation.constants import (
-    SectionIds,
     get_organizational_model_metadata,
 )
 from app.modules.evaluation.dto import ModelMetadataDto, SectionEvaluationDto
@@ -29,7 +28,7 @@ class OrganizationalEvaluator(BaseEvaluator):
     """Evaluate organizational capacity section"""
 
     def __init__(self):
-        super().__init__(SectionIds.ORGANIZATIONAL, "Organizational Readiness")
+        # super().__init__(SectionIds.ORGANIZATIONAL, "Organizational Readiness")
         self._predictor = OrganizationalPredictor()
         self._explainer = OrganizationalShapExplainer()
         self._generator = OrganizationalActionItemGenerator()

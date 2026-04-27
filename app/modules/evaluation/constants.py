@@ -45,6 +45,12 @@ SECTION_DEFS: Tuple[SectionDef, ...] = (
     ),
     SectionDef(
         section_id="550e8400-e29b-41d4-a716-446655440003",
+        section_name="Market Potential",
+        model_key="marketing",
+        weight=1.0,
+    ),
+    SectionDef(
+        section_id="550e8400-e29b-41d4-a716-446655440007",
         section_name="Organizational Readiness",
         model_key="organizational",
         weight=1.0,
@@ -88,11 +94,11 @@ class SectionIds:
 
     TECHNICAL = "550e8400-e29b-41d4-a716-446655440001"
     FINANCIAL = "550e8400-e29b-41d4-a716-446655440002"
-    ORGANIZATIONAL = "550e8400-e29b-41d4-a716-446655440003"
+    MARKETING = "550e8400-e29b-41d4-a716-446655440003"
     MANAGEMENT = "550e8400-e29b-41d4-a716-446655440004"
     SOCIO_ECONOMIC = "550e8400-e29b-41d4-a716-446655440005"
     ENVIRONMENTAL = "550e8400-e29b-41d4-a716-446655440006"
-    MARKETING = "550e8400-e29b-41d4-a716-446655440007"  # reserved — not scored yet
+    ORGANIZATIONAL = "550e8400-e29b-41d4-a716-446655440007"  # reserved — not scored yet
 
 
 # ── Score Thresholds ─────────────────────────────────────────────────────────

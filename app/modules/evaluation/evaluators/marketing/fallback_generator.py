@@ -82,7 +82,7 @@ def generate_fallback_recommendations(
 
     return [
         RecommendationDto(
-            category="Marketing Strategy",
+            category="Market Potential",
             impact_level="High Impact"
             if success_label.lower() == "low"
             else "Medium Impact",

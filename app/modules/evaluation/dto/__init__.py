@@ -13,7 +13,7 @@ CategoryName = Literal[
     "Management Capability",
     "Socio-Economic Impact",
     "Environmental and Health Impact & Gender Sensitivity",
-    "Marketing Strategy",
+    "Market Potential",
 ]
 
 
