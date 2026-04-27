@@ -6,9 +6,7 @@ class AspectExtractor(BaseExtractor):
     """Extract aspects texts"""
 
     MARKETING_ASPECT_REGEX = r"(marketing aspects?)([\s\S]*?)(?=\n[A-Z ]+ ASPECTS?|\Z)"
-    TECHNOLOGICAL_ASPECT_REGEX = (
-        r"(technological aspects?)([\s\S]*?)(?=\n[A-Z ]+ ASPECTS?|\Z)"
-    )
+    TECHNOLOGICAL_ASPECT_REGEX = r"(technological aspects?|technical aspects?)([\s\S]*?)(?=\n[A-Z ]+ ASPECTS?|\Z)"
     MANAGEMENT_ASPECT_REGEX = r"(management(?:/administrative)? aspects?|administrative aspects?)([\s\S]*?)(?=\n[A-Z ]+ ASPECTS?|\Z)"
     SOCIOECONOMIC_ASPECT_REGEX = (
         r"(socio-?economic aspects?|expected output)([\s\S]*?)(?=\n[A-Z ]+ ASPECTS?|\Z)"
