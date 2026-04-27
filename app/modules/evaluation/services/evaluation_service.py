@@ -114,9 +114,14 @@ class EvaluationService:
                 proposal_extracted_details, tna_extracted_details
             )
 
+            # Step 5b: Extract organizational probabilities
+            org_probas = self.section_processor.get_organizational_probas(
+                proposal_extracted_details
+            )
+
             # Step 6: Use weighted average for meta-evaluation
             overall_score, overall_confidence = self.decision_service.calculate(
-                sections
+                sections, org_probas=org_probas
             )
             status_label = self.meta_processor.determine_status_label(overall_score)
             logger.info(
