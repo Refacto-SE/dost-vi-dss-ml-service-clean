@@ -1,5 +1,5 @@
 {
-  "best_f1_weighted": 0.6119774011299436,
-  "best_model": "NaiveBayes",
+  "best_f1_weighted": 0.5961685823754789,
+  "best_model": "SVM",
   "train_samples": 224
 }

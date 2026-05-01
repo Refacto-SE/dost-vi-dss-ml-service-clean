@@ -1,5 +1,5 @@
 {
-  "best_f1_weighted": 0.6096757044125465,
-  "best_model": "KNN",
+  "best_f1_weighted": 0.6116708437761069,
+  "best_model": "LightGBM",
   "train_samples": 224
 }

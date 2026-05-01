@@ -1,5 +1,5 @@
 {
-  "best_f1_weighted": 0.5829473424589962,
-  "best_model": "XGBoost",
+  "best_f1_weighted": 0.5981600690590702,
+  "best_model": "LightGBM",
   "train_samples": 224
 }

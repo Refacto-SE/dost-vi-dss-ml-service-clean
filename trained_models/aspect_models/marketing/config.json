@@ -1,6 +1,6 @@
 {
   "aspect": "marketing",
   "model_type": "aspect_classifier",
-  "classifier": "KNN",
+  "classifier": "LightGBM",
   "random_state": 42
 }

@@ -1,6 +1,6 @@
 {
   "aspect": "financial",
   "model_type": "aspect_classifier",
-  "classifier": "NaiveBayes",
+  "classifier": "SVM",
   "random_state": 42
 }

@@ -1,6 +1,6 @@
 {
   "aspect": "technological",
   "model_type": "aspect_classifier",
-  "classifier": "DecisionTree",
+  "classifier": "XGBoost",
   "random_state": 42
 }
