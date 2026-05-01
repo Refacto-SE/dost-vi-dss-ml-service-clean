@@ -1,6 +1,6 @@
 {
   "aspect": "technological",
   "model_type": "aspect_classifier",
-  "classifier": "LightGBM",
+  "classifier": "DecisionTree",
   "random_state": 42
 }

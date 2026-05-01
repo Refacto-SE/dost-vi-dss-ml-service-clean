@@ -1,5 +1,5 @@
 {
   "input_type": "bert_embeddings",
   "aspect": "technological",
-  "embedding_dimension": 50
+  "embedding_dimension": 768
 }

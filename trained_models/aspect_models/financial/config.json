@@ -1,6 +1,6 @@
 {
   "aspect": "financial",
   "model_type": "aspect_classifier",
-  "classifier": "RandomForest",
+  "classifier": "NaiveBayes",
   "random_state": 42
 }
