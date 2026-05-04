@@ -12,7 +12,7 @@ from app.modules.evaluation.constants import (
     DEFAULT_SECTION_WEIGHTS,
 )
 from app.modules.evaluation.dto import SectionEvaluationDto
-from app.modules.evaluation.constants import SectionIds
+from app.modules.evaluation.constants import SectionIds, SCORE_THRESHOLDS
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,10 @@ class DecisionService:
         if total_weight == 0.0:
             return 0.0, 0.0
 
-        overall_success_rate = weighted_score / total_weight
+        overall_success_rate = min(
+            weighted_score / total_weight,
+            SCORE_THRESHOLDS.final_score_cap,
+        )
         overall_confidence = weighted_confidence / total_weight
 
         logger.info(

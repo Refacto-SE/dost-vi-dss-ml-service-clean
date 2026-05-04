@@ -1,14 +1,18 @@
 import logging
 import numpy as np
 import pickle
+import warnings
 from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
 # Suppress SHAP internal debug logs
-logging.getLogger("shap").setLevel(logging.WARNING)
-logging.getLogger("shap.explainers").setLevel(logging.WARNING)
+logging.getLogger("shap").setLevel(logging.ERROR)
+logging.getLogger("shap.explainers").setLevel(logging.ERROR)
+
+# Suppress runtime warnings from SHAP
+warnings.filterwarnings("ignore", category=RuntimeWarning, module=".*shap.*")
 
 _explainer_cache: dict[Path, Any] = {}
 
@@ -64,6 +68,7 @@ def create_shap_explainer(model, background_shape=(1, 384)):
             resolved_background_shape = _resolve_background_shape(
                 model, background_shape
             )
+
             background = np.zeros(resolved_background_shape, dtype=np.float64)
             predict_fn = getattr(model, "predict_proba", model.predict)
             explainer = shap.KernelExplainer(predict_fn, background)

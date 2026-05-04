@@ -12,6 +12,7 @@ from app.core.config import settings
 from .config import SynthesisConfig
 from .degrader import TextDegrader
 from .ollama_generator import OllamaGenerator
+from .template_generator import TemplateGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ class DataSynthesizer:
         config: SynthesisConfig | None = None,
         degrader: TextDegrader | None = None,
         ollama_generator: OllamaGenerator | None = None,
+        template_generator: TemplateGenerator | None = None,
     ):
         self.config = config or SynthesisConfig()
         self.degrader = degrader or TextDegrader(seed=self.config.seed)
@@ -31,12 +33,18 @@ class DataSynthesizer:
             config=self.config,
             seed=self.config.seed + 1,
         )
+        self.template_generator = template_generator or TemplateGenerator(
+            config=self.config,
+            seed=self.config.seed + 2,
+        )
 
     def synthesize(
         self,
         num_degraded_rows: int | None = None,
         num_llm_rows: int | None = None,
+        num_template_rows: int | None = None,
         skip_llm: bool = False,
+        skip_template: bool = False,
         output_csv: Path | None = None,
     ) -> pd.DataFrame:
         """Run synthesis pipeline and return augmented DataFrame."""
@@ -67,6 +75,11 @@ class DataSynthesizer:
             else num_degraded_rows
         )
         llm_count = self.config.num_llm_rows if num_llm_rows is None else num_llm_rows
+        template_count = (
+            self.config.num_template_rows
+            if num_template_rows is None
+            else num_template_rows
+        )
 
         degraded_df = self.degrader.generate(
             seed_pool=seed_pool,
@@ -82,7 +95,17 @@ class DataSynthesizer:
                 target_columns=target_columns,
             )
 
-        synthetic_parts = [df for df in [degraded_df, llm_df] if not df.empty]
+        template_df = pd.DataFrame(columns=[*source_df.columns, "_synthetic"])
+        if not skip_template and template_count > 0:
+            template_df = self.template_generator.generate_rows(
+                seed_pool=seed_pool,
+                num_rows=template_count,
+                target_columns=target_columns,
+            )
+
+        synthetic_parts = [
+            df for df in [degraded_df, llm_df, template_df] if not df.empty
+        ]
         if synthetic_parts:
             synthetic_df = pd.concat(synthetic_parts, ignore_index=True, sort=False)
         else:
@@ -113,6 +136,7 @@ class DataSynthesizer:
             target_columns=target_columns,
             degraded_count=len(degraded_df),
             llm_count=len(llm_df),
+            template_count=len(template_df),
             output_path=output_path,
         )
 
@@ -151,6 +175,7 @@ class DataSynthesizer:
         target_columns: list[str],
         degraded_count: int,
         llm_count: int,
+        template_count: int,
         output_path: Path,
     ) -> None:
         """Log before/after class counts and synthetic breakdown."""
@@ -160,7 +185,8 @@ class DataSynthesizer:
         logger.info(f"Data synthesis output saved to {output_path}")
         logger.info(f"Rows before: {len(before_df)} | after: {len(after_df)}")
         logger.info(
-            f"Synthetic rows added: total={degraded_count + llm_count} (rule-based={degraded_count}, llm={llm_count})"
+            f"Synthetic rows added: total={degraded_count + llm_count + template_count} "
+            f"(rule-based={degraded_count}, llm={llm_count}, template={template_count})"
         )
         logger.info(
             f"Class distribution before: low={before_counts.get('low', 0)} medium={before_counts.get('medium', 0)} high={before_counts.get('high', 0)}"

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=Path(__file__).resolve().parent.parent.parent / ".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -143,7 +143,7 @@ class Settings(BaseSettings):
 
     # ── Ollama / LLM ────────────────────────────────────────────────────
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "granite3.3"  # llama3.2
+    ollama_model: str = "gemma3:4b-it-qat"  # llama3.2
     ollama_timeout: float = 120.0
     llm_max_tokens: int = 1024
     llm_temperature: float = 0.1

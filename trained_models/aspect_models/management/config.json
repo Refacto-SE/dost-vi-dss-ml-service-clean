@@ -1,6 +1,6 @@
 {
   "aspect": "management",
   "model_type": "aspect_classifier",
-  "classifier": "KNN",
+  "classifier": "RandomForest",
   "random_state": 42
 }

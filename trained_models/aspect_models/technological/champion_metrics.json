@@ -1,5 +1,5 @@
 {
-  "best_f1_weighted": 0.6904509952129,
-  "best_model": "LightGBM",
-  "train_samples": 224
+  "best_f1_weighted": 0.6034372947721893,
+  "best_model": "RandomForest",
+  "train_samples": 244
 }

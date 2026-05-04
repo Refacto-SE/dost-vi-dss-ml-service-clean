@@ -14,6 +14,7 @@ import pandas as pd
 from app.core.config import settings
 
 from .config import SynthesisConfig
+from .diversity_context import sample_context
 from .ollama_prompt import build_proposal_prompt
 
 logger = logging.getLogger(__name__)
@@ -47,17 +48,32 @@ class OllamaGenerator:
             return pd.DataFrame(columns=[*seed_pool.columns, "_synthetic"])
 
         rows: list[dict] = []
-        for _ in range(num_rows):
-            reference_row = seed_pool.iloc[self.rng.randrange(len(seed_pool))]
-            prompt = self._build_prompt(reference_row)
+        seen_rows: list[dict] = []
+        attempts = 0
+        max_attempts = num_rows * self.config.max_retry_multiplier
+
+        # Group by sector and organization type for stratified sampling
+        buckets = [
+            group for _, group in seed_pool.groupby(["sector", "organization_type"])
+        ]
+        if not buckets:
+            buckets = [seed_pool]
+
+        while len(rows) < num_rows and attempts < max_attempts:
+            attempts += 1
+            bucket = self.rng.choice(buckets)
+            reference_row = bucket.iloc[self.rng.randrange(len(bucket))]
+
+            sector = str(reference_row.get("sector", ""))
+            ctx = sample_context(sector, self.rng)
+            prompt = self._build_prompt(reference_row, ctx)
 
             payload = {
                 "model": self.config.ollama_model,
                 "prompt": prompt,
                 "stream": False,
-                "format": "json",
                 "options": {
-                    "temperature": 0.55,
+                    "temperature": 0.85,
                     "num_predict": 3000,
                 },
             }
@@ -81,15 +97,29 @@ class OllamaGenerator:
                     reference_row=reference_row,
                     target_columns=target_columns,
                 )
+
+                if self._is_near_duplicate(row, seen_rows, self.config.dedup_threshold):
+                    logger.warning(
+                        "Skipping generated row due to >%d%% token overlap",
+                        int(self.config.dedup_threshold * 100),
+                    )
+                    continue
+
+                seen_rows.append(row)
                 rows.append(row)
             except Exception as exc:
                 logger.warning(f"Ollama row generation failed: {exc}")
 
+        if attempts >= max_attempts and len(rows) < num_rows:
+            logger.warning(
+                f"Stopped LLM generation after {max_attempts} attempts. Yielded {len(rows)}/{num_rows} unique rows."
+            )
+
         return pd.DataFrame(rows)
 
-    def _build_prompt(self, reference_row: pd.Series) -> str:
+    def _build_prompt(self, reference_row: pd.Series, context: dict) -> str:
         """Build structured prompt for weak proposal generation."""
-        return build_proposal_prompt(reference_row)
+        return build_proposal_prompt(reference_row, context=context)
 
     def _build_row_from_generated(
         self,
@@ -143,6 +173,37 @@ class OllamaGenerator:
         row["_synthetic"] = True
 
         return row
+
+    def _is_near_duplicate(
+        self, candidate: dict, seen: list[dict], threshold: float
+    ) -> bool:
+        """Check if candidate row shares >threshold token overlap with any seen row."""
+        if not seen:
+            return False
+
+        def extract_tokens(row_dict: dict) -> set[str]:
+            text = " ".join(str(row_dict.get(col, "")) for col in self.aspect_columns)
+            return set(text.lower().split())
+
+        candidate_tokens = extract_tokens(candidate)
+        if not candidate_tokens:
+            return False
+
+        for seen_row in seen:
+            seen_tokens = extract_tokens(seen_row)
+            if not seen_tokens:
+                continue
+
+            intersection = len(candidate_tokens & seen_tokens)
+            union = len(candidate_tokens | seen_tokens)
+            if union == 0:
+                continue
+
+            jaccard = intersection / union
+            if jaccard > threshold:
+                return True
+
+        return False
 
     def _is_available(self) -> bool:
         """Check if local Ollama is reachable."""
