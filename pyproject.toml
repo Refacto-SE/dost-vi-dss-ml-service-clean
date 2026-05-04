@@ -42,6 +42,8 @@ openpyxl = "^3.1.0"
 pandas = "2.3.3"
 numpy = "2.3.5"
 scikit-learn = "1.7.2"
+xgboost = "^3.2.0"
+lightgbm = "^4.6.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "9.0.2"

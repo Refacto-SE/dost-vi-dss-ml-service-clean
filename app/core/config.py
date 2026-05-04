@@ -41,7 +41,7 @@ class Settings(BaseSettings):
 
     # ── File Processing ──────────────────────────────────────────────────
     allowed_file_types: list = ["pdf", "docx"]
-    max_file_size_mb: int = 50
+    max_file_size_mb: int = 100
 
     # ── Logging ──────────────────────────────────────────────────────────
     log_level: str = "INFO"
