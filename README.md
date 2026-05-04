@@ -160,7 +160,7 @@ cp .env.example .env
 | `APP_VERSION`         | `0.2.1`                                  |          | Application version                                                       |
 | `DEBUG`               | `False`                                  |          | Enable debug mode                                                         |
 | `LOG_LEVEL`           | `INFO`                                   |          | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`)                       |
-| `MAX_FILE_SIZE_MB`    | `50`                                     |          | Maximum upload file size in MB                                            |
+| `MAX_FILE_SIZE_MB`    | `100`                                     |          | Maximum upload file size in MB                                            |
 | `MODEL_PATH`          | `trained_models/`                        |          | Path to trained `.pkl` model files                                        |
 | `ENABLE_BERT`         | `True`                                   |          | Enable BERT/Sentence Transformer embeddings                               |
 | `BERT_MODEL_NAME`     | `sentence-transformers/all-MiniLM-L6-v2` |          | Sentence Transformer model to use                                         |
