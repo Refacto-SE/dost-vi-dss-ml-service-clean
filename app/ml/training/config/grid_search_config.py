@@ -2,9 +2,9 @@
 Grid search configuration.
 
 Defines hyperparameter search spaces for all model types used in training.
-Supports Logistic Regression, Random Forest, Extra Trees, Gradient Boosting,
+Supports Random Forest, Extra Trees, Gradient Boosting,
 Histogram Gradient Boosting, Decision Tree, AdaBoost, MLP, XGBoost, LightGBM,
-SVM, KNN, Gaussian Naive Bayes, and Ridge classifiers.
+SVM, and Gaussian Naive Bayes classifiers.
 """
 
 from dataclasses import dataclass, field

@@ -259,6 +259,7 @@ def sample_context(sector: str, rng: random.Random) -> dict:
     pool = SECTOR_POOLS.get(sector, SECTOR_POOLS["Food Processing"])
 
     return {
+        "sector": sector,
         "product_name": rng.choice(pool["products"]),
         "barangay": rng.choice(BARANGAYS),
         "municipality": rng.choice(MUNICIPALITIES),
