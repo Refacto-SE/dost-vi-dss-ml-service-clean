@@ -1,5 +1,5 @@
 {
-  "best_f1_weighted": 0.5961685823754789,
-  "best_model": "SVM",
-  "train_samples": 224
+  "best_f1_weighted": 0.6151334379905808,
+  "best_model": "RandomForest",
+  "train_samples": 244
 }

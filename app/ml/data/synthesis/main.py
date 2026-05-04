@@ -26,10 +26,21 @@ def run(
         min=0,
         help="Override number of LLM-generated rows",
     ),
+    num_template: int | None = typer.Option(
+        None,
+        "--num-template",
+        min=0,
+        help="Override number of template-stamped rows",
+    ),
     skip_llm: bool = typer.Option(
         False,
         "--skip-llm",
         help="Skip Ollama LLM generation and only use rule-based degraded rows",
+    ),
+    skip_template: bool = typer.Option(
+        False,
+        "--skip-template",
+        help="Skip deterministic template generation",
     ),
     output: str | None = typer.Option(
         None,
@@ -49,7 +60,9 @@ def run(
         result_df = synthesizer.synthesize(
             num_degraded_rows=num_degraded,
             num_llm_rows=num_llm,
+            num_template_rows=num_template,
             skip_llm=skip_llm,
+            skip_template=skip_template,
             output_csv=output_path,
         )
         logger.info(f"Synthesis complete: {len(result_df)} rows written")

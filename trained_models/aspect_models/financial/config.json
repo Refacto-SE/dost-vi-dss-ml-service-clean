@@ -1,6 +1,6 @@
 {
   "aspect": "financial",
   "model_type": "aspect_classifier",
-  "classifier": "SVM",
+  "classifier": "RandomForest",
   "random_state": 42
 }

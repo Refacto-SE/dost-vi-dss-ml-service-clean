@@ -19,9 +19,7 @@ from sklearn.ensemble import (
     RandomForestClassifier,
 )
 from sklearn.naive_bayes import GaussianNB
-from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import SVC
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
@@ -86,11 +84,6 @@ class BaseModelTrainer:
             Dictionary of classifier name -> classifier instance
         """
         return {
-            "LogisticRegression": LogisticRegression(
-                max_iter=1000,
-                random_state=self.config.random_state,
-                class_weight="balanced",
-            ),
             "RandomForest": RandomForestClassifier(
                 n_estimators=100,
                 max_depth=10,
@@ -125,7 +118,6 @@ class BaseModelTrainer:
                 decision_function_shape="ovr",
                 random_state=self.config.random_state,
             ),
-            "KNN": KNeighborsClassifier(),
             "NaiveBayes": GaussianNB(),
         }
 
