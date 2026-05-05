@@ -128,6 +128,9 @@ class ScoreThresholds:
     # LLM skip threshold
     llm_skip: str = "None"  # temp: for demo
 
+    # Final decision cap
+    final_score_cap: float = 98.0
+
 
 SCORE_THRESHOLDS = ScoreThresholds()
 

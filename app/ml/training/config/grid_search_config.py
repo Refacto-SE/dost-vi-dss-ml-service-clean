@@ -2,9 +2,9 @@
 Grid search configuration.
 
 Defines hyperparameter search spaces for all model types used in training.
-Supports Logistic Regression, Random Forest, Extra Trees, Gradient Boosting,
+Supports Random Forest, Extra Trees, Gradient Boosting,
 Histogram Gradient Boosting, Decision Tree, AdaBoost, MLP, XGBoost, LightGBM,
-SVM, KNN, Gaussian Naive Bayes, and Ridge classifiers.
+SVM, and Gaussian Naive Bayes classifiers.
 """
 
 from dataclasses import dataclass, field
@@ -14,16 +14,6 @@ from typing import Any, Dict, List
 @dataclass
 class GridSearchConfig:
     """Configuration for grid search hyperparameter tuning."""
-
-    # Logistic Regression hyperparameters
-    logistic_regression_params: Dict[str, List[Any]] = field(
-        default_factory=lambda: {
-            "C": [0.01, 0.1, 1.0, 10.0],
-            "solver": ["lbfgs", "newton-cg", "saga"],
-            "max_iter": [1000, 2000],
-            "class_weight": ["balanced"],
-        }
-    )
 
     # Random Forest hyperparameters
     random_forest_params: Dict[str, List[Any]] = field(
@@ -126,16 +116,6 @@ class GridSearchConfig:
         }
     )
 
-    # KNN hyperparameters
-    knn_params: Dict[str, List[Any]] = field(
-        default_factory=lambda: {
-            "n_neighbors": [3, 5, 7, 11, 15],
-            "weights": ["uniform", "distance"],
-            "metric": ["euclidean", "manhattan", "minkowski"],
-            "algorithm": ["auto"],
-        }
-    )
-
     # Gaussian Naive Bayes hyperparameters
     naive_bayes_params: Dict[str, List[Any]] = field(
         default_factory=lambda: {
@@ -154,7 +134,6 @@ class GridSearchConfig:
             Dictionary of hyperparameters to search
         """
         param_mapping = {
-            "LogisticRegression": self.logistic_regression_params,
             "RandomForest": self.random_forest_params,
             "ExtraTrees": self.extra_trees_params,
             "GradientBoosting": self.gradient_boosting_params,
@@ -165,7 +144,6 @@ class GridSearchConfig:
             "XGBoost": self.xgboost_params,
             "LightGBM": self.lightgbm_params,
             "SVM": self.svm_params,
-            "KNN": self.knn_params,
             "NaiveBayes": self.naive_bayes_params,
         }
         return param_mapping.get(model_name, {})

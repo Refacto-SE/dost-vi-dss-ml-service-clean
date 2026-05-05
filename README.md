@@ -160,7 +160,7 @@ cp .env.example .env
 | `APP_VERSION`         | `0.2.1`                                  |          | Application version                                                       |
 | `DEBUG`               | `False`                                  |          | Enable debug mode                                                         |
 | `LOG_LEVEL`           | `INFO`                                   |          | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`)                       |
-| `MAX_FILE_SIZE_MB`    | `50`                                     |          | Maximum upload file size in MB                                            |
+| `MAX_FILE_SIZE_MB`    | `100`                                     |          | Maximum upload file size in MB                                            |
 | `MODEL_PATH`          | `trained_models/`                        |          | Path to trained `.pkl` model files                                        |
 | `ENABLE_BERT`         | `True`                                   |          | Enable BERT/Sentence Transformer embeddings                               |
 | `BERT_MODEL_NAME`     | `sentence-transformers/all-MiniLM-L6-v2` |          | Sentence Transformer model to use                                         |
@@ -296,9 +296,9 @@ cp .env.example .env
 
 ### Data Processing Scripts
 
-The project includes custom Poetry scripts for data preprocessing, cleaning, and NLP processing:
+The project includes custom Poetry scripts for data preprocessing, cleaning, and NLP processing.
 
-#### Extraction
+#### 1. Data Insertion — Project Proposals
 
 Extract project details from raw PDF and DOCX documents:
 
@@ -307,21 +307,37 @@ poetry run extraction
 ```
 
 **What it does:**
-
-- Reads documents from `app/ml/data/raw/` directory
+- Reads `.pdf` and `.docx` proposal files from `app/ml/data/raw/proposals/`
 - Extracts project information (costs, workers, aspects, etc.)
 - Validates extracted data
 - Saves valid extractions to CSV
 - Logs failed extractions with detailed error messages
 
-**Supported formats:** `.pdf`, `.docx`
+**Steps:**
+1. Copy all `.pdf` / `.docx` proposal documents into `app/ml/data/raw/proposals/`
+2. Run `poetry run extraction`
+3. Successfully extracted data goes to `data.csv`
+4. Failed extractions go to a failed extraction CSV with validation errors
 
-**Output:**
+#### 2. Data Insertion — Repayment Excel Sheets
 
-- Successfully extracted data → CSV file
-- Failed extractions → Failed extraction CSV with validation errors
+Merge refund labels into the extracted dataset before cleaning:
 
-#### Cleaning
+```bash
+poetry run labeling
+```
+
+**What it does:**
+- Auto-discovers `.xlsx` files in `app/ml/data/raw/repayments/`
+- Extracts the Rate of Refund and Status of Refund columns
+- Merges labels with the intermediate extracted CSV (default `data.csv`)
+- Writes a labeled CSV dataset (default `labeled.csv`) that the cleaning step consumes
+
+**Steps:**
+1. Copy the per-province repayment workbooks (`.xlsx`) into `app/ml/data/raw/repayments/`
+2. Run `poetry run labeling`
+
+#### 3. Cleaning
 
 Clean and transform preprocessed data:
 
@@ -337,20 +353,29 @@ poetry run cleaning
 - Prepares data for model training
 - Exports cleaned dataset
 
-#### Labeling
+#### Data Synthesis
 
-Merge refund labels into the extracted dataset before cleaning:
+Generate synthetic low/medium viability rows and save augmented CSV:
 
 ```bash
-poetry run labeling
+poetry run data-synthetize [OPTIONS]
 ```
 
-**What it does:**
+| Option | Default | Description |
+|---|---|---|
+| `--num-degraded N` | `0` | Rule-based degraded rows to generate |
+| `--num-llm N` | `45` | LLM-generated rows via Ollama |
+| `--num-template N` | `15` | Deterministic template-stamped rows |
+| `--skip-llm` | — | Skip Ollama; use only rule-based + template rows |
+| `--skip-template` | — | Skip template generation |
+| `--output PATH` | _(auto)_ | Override output CSV path |
 
-- Reads refund workbooks from the labeling input directory
-- Extracts rate and status of refund labels
-- Merges labels with the intermediate extracted CSV (default `data.csv`)
-- Writes a labeled CSV dataset (default `labeled.csv`) that the cleaning step consumes
+**What it does:**
+- Augments the cleaned labeled dataset with synthetic proposals.
+- Balances class distribution for machine learning training.
+
+**Input:** `app/ml/data/csvs/labeled_cleaned.csv`
+**Output:** `app/ml/data/csvs/labeled_cleaned_augmented.csv`
 
 #### NLP Processing
 
